@@ -1,0 +1,151 @@
+# GREMLIN_PPI_benchmark
+
+Inter-chain contact prediction on the GREMLIN protein-complex set, with a
+model-agnostic scorer and a working gLM2 evaluator.
+
+The point of this repo is one thing: **score your model on a fixed benchmark and get a
+number comparable to the published ones.** It is not for training a coevolution model.
+
+```bash
+pip install -e ".[glm2]"
+gpb score --model glm2 --checkpoint tattabio/gLM2_650M --out results/mine.tsv
+gpb compare results/mine.tsv
+```
+
+Because gLM2-class models are alignment-free, the benchmark needs only sequences plus
+structural truth — so all of it is **under 1 MB and ships in git**. No downloads, no MSAs.
+
+## The benchmark set
+
+31 chain-pairs over 25 PDB entries. **30 are scorable**: 1IXR A-C's two chains never come
+within 8 Å, so its P@C is undefined, which is also why the published reference table
+leaves that row blank for every method.
+
+| file | what |
+|---|---|
+| `data/complexes.json` | the 31 entries: stem, PDB, chains, lengths, `n_contacts`, `ref_key` |
+| `data/sequences.faa` | 53 unique query chains, keyed `<PDB>_<CHAIN>` |
+| `data/contacts/<STEM>.npz` | ground truth: `contact` (L×L), `inter` (La×Lb) |
+| `data/query_masks.json` | which query positions map to a resolved PDB residue |
+| `data/reference_scores.tsv` | the published per-method interface P@C |
+| `results/reproduced.tsv` | our four gLM2 checkpoints plus a Potts baseline |
+
+## Metrics
+
+**P@C** (the benchmark metric) — precision among the top *C* predicted inter-chain pairs,
+*C* = the number of true inter-chain contacts. The La×Lb block only; two different chains
+share no backbone diagonal, so nothing is excluded. Equivalent to MSA Pairformer's
+`get_p_at_k(..., upper_triangle=False)`.
+
+**P@L** (a structure control) — each chain scored on its own intra-chain map, upper
+triangle only, `|i−j| ≥ minsep`, *k* = that chain's mapped length. Reported at
+**both minsep 6 and 24**; see the caveat below.
+
+Ranking is restricted to query positions that align to a resolved PDB residue (1W85 A and
+2VPZ A/B each lose one). Ties take exactly *k* — MSA Pairformer's `get_top_L_pairs`
+thresholds with `vals >= cutoff` and can return more than *k*.
+
+## Adding your model
+
+Implement one method. Your predictor never sees the truth, so label leakage is
+structurally impossible.
+
+```python
+from gremlin_ppi_bench.predictors.base import BasePredictor
+
+class MyPredictor(BasePredictor):
+    name = "mine"
+    def predict_full(self, cx):            # cx.seq_a, cx.seq_b, cx.stem, ...
+        return my_model(cx.seq_a, cx.seq_b)   # (L, L), higher = more likely contact
+```
+
+`predict()` slices the inter-chain block for you. If your scores are lower-is-better, pass
+`--invert`. If your model needs an alignment, set `requires_msa = True` and the harness
+will populate `cx.msa` from `--msa-dir`.
+
+## Contact definition, and where it came from
+
+Two residues are in contact when their Cβ atoms (Cα for glycine or a missing CB) are
+within 8 Å; interface contacts are the inter-chain subset.
+
+**This rule was reverse-engineered, not taken from the paper.** It was then validated: it
+reproduces the published contact denominators exactly on 2ONK (55), 1EP3 (91), 4HR7 (20)
+and 2D1P (40), and it independently explains 1IXR A-C's blank row. `gpb build-truth`
+rebuilds `data/contacts/` from mmCIF and reproduces the shipped files bit-for-bit.
+
+MSA Pairformer uses `<= 8`; this uses `<= 8` too. The shipped truth was originally built
+with `< 8`, and on this set the two agree exactly — no Cβ pair lies at 8.000 Å.
+
+## Caveats — please read before quoting a number
+
+**P@L has no settled sequence separation.** MSA Pairformer's `get_p_at_l`/`get_p_at_k`
+default to `minsep=24` while its own `compute_precision` uses 6, and the published
+reference table carries **interface P@C only — no P@L at all**, so nothing external
+settles it. Both are reported. Never quote a single P@L as "comparable to published"
+without saying which separation it used.
+
+**The Potts baseline is not "GREMLIN as published."** `predictors/gremlin.py` is a PyTorch
+pseudo-likelihood port using Adam rather than L-BFGS-B, 150 steps at lr 0.05, a
+50,000-sequence depth cap, and reweighting that counts gap–gap matches. Call it a
+pseudo-likelihood Potts baseline.
+
+**Our gLM2 numbers are a reconstruction, not the published column.** The published table
+gives one number per method and no maps, so the maps were rebuilt by categorical Jacobian.
+They agree with the published gLM2 column at r = 0.89, median |Δ| = 0.002, and within 0.01
+on 21 of 30. The two visible one-contact differences are 3G5O A-B (39/92 here vs 40/92)
+and 3IP4 A-C (16/146 vs 17/146). Two complexes differ more because the published table
+scores a *larger* interface: 3A0R is exactly 9/34 and 3RRL 6/161, against our C of 29 and
+148. Both columns ship side by side; don't average across them.
+
+**Reference coverage is partial.** MSA Transformer is blank on four rows (1B70, 1BXR,
+1RM6 A-B, 1IXR), every other method on 1IXR alone. Take column means over the non-null
+subset, not over all rows.
+
+**The set has not been reconciled against the paper.** The eLife abstract describes "the
+50S ribosomal unit and 28 additional bacterial protein complexes"; this repo holds 31
+chain-pairs over 25 entries and the reference table has 32 keys (`1QOP_A_1QOP_B` has no
+sequence here). These are not obviously the same set. Treat it as "the set the reference
+table covers", not as a verified reproduction of the paper's benchmark.
+
+## Methods check
+
+`tests/test_methods_check.py` asserts the port against known numbers, with MSA Pairformer's
+scorers transcribed into `tests/reference_impl.py` as the comparison target.
+
+```bash
+pytest -m "not gpu"      # no GPU, no model, no network
+pytest -m gpu            # one complex end to end
+```
+
+It checks the contact counts, that `score_interface`/`score_chain` match `get_p_at_k`/
+`get_p_at_l` to 1e-12, the APC reduction against `jac_to_contact`, the reference table's
+integrity and per-method means, and the headline means of every baseline.
+
+## Reference baselines
+
+| method | mean P@C (30 complexes) |
+|---|---|
+| MSA Pairformer (published) | 0.4661 |
+| MSA Transformer (published, n=27) | 0.2248 |
+| Potts baseline on contig-paired OMG MSAs | 0.1908 |
+| Inverse covariance (published) | 0.1257 |
+| gLM2 650M step1M | 0.0737 |
+| gLM2 650M (published column) | 0.0694 |
+| gLM2 650M (this reconstruction) | 0.0535 |
+| ESM2 (published) | 0.0229 |
+| gLM2 150M | 0.0180 |
+| gLM2 150M no-prune | 0.0103 |
+
+The Potts arm is fitted to a deep contig-paired MSA per complex, which the gLM2 arms never
+see. That comparison measures how much alignment signal a genomic language model carries
+implicitly; it is not like-for-like.
+
+## Citation
+
+Benchmark set: Ovchinnikov S, Kamisetty H, Baker D. *Robust and accurate prediction of
+residue-residue interactions across protein interfaces using evolutionary information.*
+eLife 2014;3:e02030. [doi:10.7554/eLife.02030](https://doi.org/10.7554/eLife.02030)
+
+Reference implementations consulted: [MSA_Pairformer](https://github.com/yoakiyama/MSA_Pairformer)
+(`get_contact_map`, `get_p_at_k`, `get_p_at_l`) and
+[gLM2](https://github.com/TattaBio/gLM2) (`categorical_jacobian_gLM2.ipynb`).

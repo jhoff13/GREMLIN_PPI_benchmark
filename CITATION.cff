@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this benchmark, cite the dataset paper below."
+title: "GREMLIN_PPI_benchmark"
+abstract: >-
+  An inter-chain contact prediction benchmark built on the GREMLIN protein-complex
+  set, with a model-agnostic scorer and a gLM2 categorical-Jacobian evaluator.
+version: 0.1.0
+license: MIT
+references:
+  - type: article
+    title: >-
+      Robust and accurate prediction of residue-residue interactions across protein
+      interfaces using evolutionary information
+    authors:
+      - family-names: Ovchinnikov
+        given-names: Sergey
+      - family-names: Kamisetty
+        given-names: Hetunandan
+      - family-names: Baker
+        given-names: David
+    journal: eLife
+    year: 2014
+    volume: 3
+    start: e02030
+    doi: 10.7554/eLife.02030
+    identifiers:
+      - type: other
+        value: "PMID:24842992"
+      - type: other
+        value: "PMCID:PMC4034769"

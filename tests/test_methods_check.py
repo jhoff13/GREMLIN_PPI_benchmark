@@ -190,6 +190,43 @@ def test_glm2_650m_vs_published_agreement():
                                                                  abs=1e-6)
 
 
+def test_contact_counts_against_published_denominators():
+    """Our C against the denominators implied by the published P@C rationals.
+
+    The reference values are exact rationals k/C, so C can be recovered from them.
+    This is the evidence the Cbeta <= 8 A rule rests on, and it is partial: our C is
+    the published denominator on 22 of 30 complexes, consistent-but-not-pinned on 3
+    (a smaller C also divides every value), outright inconsistent on 4, and
+    undetermined on 1 where every method scored zero.
+
+    The four inconsistent complexes are where the reference pipeline scored a
+    different interface, not where our geometry is wrong -- but they are a real limit
+    on the validation and must not be rounded off to "reproduces the published
+    denominators exactly".
+    """
+    from fractions import Fraction
+    pub = dataset.load_reference_scores()
+    pinned, loose, inconsistent, uninformative = [], [], [], []
+    for c in gpb.benchmark():
+        row = pub.loc[c.ref_key]
+        nz = [row[m] for m in pub.columns if np.isfinite(row[m]) and row[m] != 0]
+        if not nz:
+            uninformative.append(c.stem); continue
+        if all(abs(round(v * c.n_contacts) / c.n_contacts - v) < 1e-9 for v in nz):
+            smallest = max(Fraction(v).limit_denominator(5000).denominator for v in nz)
+            (pinned if smallest == c.n_contacts else loose).append(c.stem)
+        else:
+            inconsistent.append(c.stem)
+
+    assert len(pinned) == 22, sorted(pinned)
+    assert sorted(loose) == ["1RM6_AC", "2D1P_BC", "2NU9_AB"], sorted(loose)
+    assert sorted(inconsistent) == ["1ZUN_AB", "3A0R_AB", "3MML_AB", "3RRL_AB"], \
+        sorted(inconsistent)
+    assert uninformative == ["2Y69_BC"], uninformative
+    # the two complexes the contact rule is actually pinned by
+    assert {"2ONK_AC", "1EP3_AB"} <= set(pinned)
+
+
 # ------------------------------------------------------------- 7. end to end
 @pytest.mark.gpu
 def test_end_to_end_glm2():

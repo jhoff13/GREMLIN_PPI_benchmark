@@ -9,6 +9,37 @@ license: MIT
 references:
   - type: article
     title: >-
+      Expanding the scope of protein language modeling to protein-protein
+      interactions with MSA Pairformer
+    notes: >-
+      Source of every per-method interface P@C in data/reference_scores.tsv, and of
+      the reference scorer implementations tested against in tests/reference_impl.py.
+    authors:
+      - family-names: Akiyama
+        given-names: Yo
+      - family-names: Zhang
+        given-names: Zhidian
+      - family-names: Tang
+        given-names: Olivia
+      - family-names: Kim
+        given-names: Raymond S.
+      - family-names: Mirdita
+        given-names: Milot
+      - family-names: Steinegger
+        given-names: Martin
+      - family-names: Ovchinnikov
+        given-names: Sergey
+    journal: Cell
+    year: 2026
+    volume: 189
+    issue: 16
+    start: 4964
+    doi: 10.1016/j.cell.2026.06.029
+    identifiers:
+      - type: other
+        value: "PMID:42480528"
+  - type: article
+    title: >-
       Robust and accurate prediction of residue-residue interactions across protein
       interfaces using evolutionary information
     authors:
@@ -22,6 +53,7 @@ references:
     year: 2014
     volume: 3
     start: e02030
+    notes: "Source of the benchmark complex set."
     doi: 10.7554/eLife.02030
     identifiers:
       - type: other

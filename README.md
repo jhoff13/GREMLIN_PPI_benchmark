@@ -68,10 +68,26 @@ will populate `cx.msa` from `--msa-dir`.
 Two residues are in contact when their Cβ atoms (Cα for glycine or a missing CB) are
 within 8 Å; interface contacts are the inter-chain subset.
 
-**This rule was reverse-engineered, not taken from the paper.** It was then validated: it
-reproduces the published contact denominators exactly on 2ONK (55), 1EP3 (91), 4HR7 (20)
-and 2D1P (40), and it independently explains 1IXR A-C's blank row. `gpb build-truth`
-rebuilds `data/contacts/` from mmCIF and reproduces the shipped files bit-for-bit.
+**This rule was reverse-engineered, not taken from either paper**, and the evidence for it
+is partial. The published P@C values are exact rationals `k / C`, so C can be recovered
+from them. Measured across all 30 scorable complexes and all five methods:
+
+| | complexes | meaning |
+|---|---|---|
+| pinned | **22** | our C is exactly the published denominator |
+| consistent, not pinned | 3 | every value divides by our C, but a smaller C also works: 1RM6 A-C (156, 78 also fits), 2D1P B-C (40 / 20), 2NU9 A-B (144 / 48) |
+| **inconsistent** | **4** | our C cannot produce the published values: 1ZUN A-B (ours 145, theirs 140), 3A0R A-B (29 / 34), 3MML A-B (109 / 116), 3RRL A-B (148 / 161) |
+| undetermined | 1 | 2Y69 B-C, where every method scored zero |
+
+So the rule is well supported but not proven: on four complexes the reference pipeline
+scored a *different interface*, and 2D1P does not pin C = 40 as was once claimed (0.6 is
+12/20 as readily as 24/40). `tests/test_methods_check.py` asserts this exact partition so
+it cannot quietly drift.
+
+1IXR A-C's zero inter-chain contacts independently explain its blank row under every
+method. `gpb build-truth` rebuilds `data/contacts/` from **freshly downloaded** mmCIF —
+25 structures from RCSB into an empty cache — and reproduces all 31 shipped files
+bit-for-bit, with 2ONK 55, 1EP3 91, 4HR7 20, 2D1P 40 and 1IXR 0.
 
 MSA Pairformer uses `<= 8`; this uses `<= 8` too. The shipped truth was originally built
 with `< 8`, and on this set the two agree exactly — no Cβ pair lies at 8.000 Å.
@@ -150,10 +166,19 @@ implicitly; it is not like-for-like.
 
 ## Citation
 
-Benchmark set: Ovchinnikov S, Kamisetty H, Baker D. *Robust and accurate prediction of
-residue-residue interactions across protein interfaces using evolutionary information.*
+**Benchmark set** — Ovchinnikov S, Kamisetty H, Baker D. *Robust and accurate prediction
+of residue-residue interactions across protein interfaces using evolutionary information.*
 eLife 2014;3:e02030. [doi:10.7554/eLife.02030](https://doi.org/10.7554/eLife.02030)
 
-Reference implementations consulted: [MSA_Pairformer](https://github.com/yoakiyama/MSA_Pairformer)
-(`get_contact_map`, `get_p_at_k`, `get_p_at_l`) and
+**Reference values** in `data/reference_scores.tsv` — Akiyama Y, Zhang Z, Tang O, Kim RS,
+Mirdita M, Steinegger M, Ovchinnikov S. *Expanding the scope of protein language modeling
+to protein-protein interactions with MSA Pairformer.* Cell 2026;189(16):4964-4979.e8.
+[doi:10.1016/j.cell.2026.06.029](https://doi.org/10.1016/j.cell.2026.06.029), PMID 42480528.
+Every per-method interface P@C in this repo comes from that paper; the 2014 paper is the
+source of the complex set, not of the scores.
+
+**Reference implementations** consulted and tested against:
+[MSA_Pairformer](https://github.com/yoakiyama/MSA_Pairformer) by Yo Akiyama
+(`get_contacts`, `get_p_at_k`, `get_p_at_l`, `download_rcsb_pdb`) and
 [gLM2](https://github.com/TattaBio/gLM2) (`categorical_jacobian_gLM2.ipynb`).
+Both are transcribed into `tests/reference_impl.py` as the comparison target.

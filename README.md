@@ -114,8 +114,16 @@ scorers transcribed into `tests/reference_impl.py` as the comparison target.
 
 ```bash
 pytest -m "not gpu"      # no GPU, no model, no network
-pytest -m gpu            # one complex end to end
+pytest -m gpu            # one complex end to end, needs a GPU and a checkpoint
 ```
+
+Verified end to end against `tattabio/gLM2_650M` loaded from the hub: 2ONK A-C 0.2909,
+3G5O A-B 0.4239 (39/92), 3IP4 A-C 0.1096 (16/146) — the recorded values exactly.
+
+**Pin the revision for anything you quote.** `trust_remote_code=True` executes modeling
+code from the checkpoint, so an unpinned hub id runs whatever that code is today; the hub
+copy of `modeling_glm2.py` has already changed once relative to the local copy these
+numbers were produced with. Pass `--revision <sha>`.
 
 It checks the contact counts, that `score_interface`/`score_chain` match `get_p_at_k`/
 `get_p_at_l` to 1e-12, the APC reduction against `jac_to_contact`, the reference table's

@@ -17,7 +17,8 @@ __all__ = ["main"]
 def _load_predictor(args):
     if args.model == "glm2":
         from .predictors.glm2 import GLM2Predictor
-        return GLM2Predictor(args.checkpoint, device=args.device)
+        return GLM2Predictor(args.checkpoint, revision=args.revision,
+                             device=args.device)
     if args.model == "gremlin":
         from .predictors.gremlin import GremlinPredictor
         return GremlinPredictor(device=args.device)
@@ -145,6 +146,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--model", required=True, help="glm2 | gremlin | your adapter")
     s.add_argument("--checkpoint", default="tattabio/gLM2_650M",
                    help="local dir or HuggingFace id (gLM2 only)")
+    s.add_argument("--revision", default=None,
+                   help="pin the checkpoint revision; trust_remote_code means an "
+                        "unpinned hub id runs whatever modeling code is current")
     s.add_argument("--msa-dir", type=Path, default=None,
                    help="directory of <STEM>.paired.faa, for MSA-based models")
     s.add_argument("--out", required=True)

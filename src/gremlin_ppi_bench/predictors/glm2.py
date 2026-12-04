@@ -41,20 +41,28 @@ class GLM2Predictor(BasePredictor):
 
     requires_msa = False
 
-    def __init__(self, checkpoint: str = "tattabio/gLM2_650M", *, device: str | None = None,
+    def __init__(self, checkpoint: str = "tattabio/gLM2_650M", *,
+                 revision: str | None = None, device: str | None = None,
                  budget: int = 30_000, dtype: str = "bfloat16"):
         import torch
         from transformers import AutoModelForMaskedLM, AutoTokenizer
 
         self.name = checkpoint.rstrip("/").split("/")[-1]
         self.checkpoint = checkpoint
+        self.revision = revision
         self.budget = budget
         self._torch = torch
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.tokenizer = AutoTokenizer.from_pretrained(checkpoint, trust_remote_code=True)
+        # `trust_remote_code` executes modeling code from the checkpoint, and an
+        # unpinned hub id silently picks up whatever that code is today. Pin a
+        # revision for anything whose numbers you intend to quote.
+        kw = {"trust_remote_code": True}
+        if revision:
+            kw["revision"] = revision
+        self.tokenizer = AutoTokenizer.from_pretrained(checkpoint, **kw)
         self.model = AutoModelForMaskedLM.from_pretrained(
-            checkpoint, trust_remote_code=True,
-            torch_dtype=getattr(torch, dtype)).to(self.device).eval()
+            checkpoint, torch_dtype=getattr(torch, dtype), **kw
+        ).to(self.device).eval()
 
     # ------------------------------------------------------------------ utils
     def _encode(self, cx: Complex):

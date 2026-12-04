@@ -38,8 +38,11 @@ share no backbone diagonal, so nothing is excluded. Equivalent to MSA Pairformer
 `get_p_at_k(..., upper_triangle=False)`.
 
 **P@L** (a structure control) — each chain scored on its own intra-chain map, upper
-triangle only, `|i−j| ≥ minsep`, *k* = that chain's mapped length. Reported at
-**both minsep 6 and 24**; see the caveat below.
+triangle only, `|i−j| ≥ minsep`, *k* = that chain's mapped length. **minsep defaults to
+24**, the convention behind the published numbers; 6 is reported alongside.
+
+`minsep` affects P@L only. Interface P@C uses the full La×Lb block with no separation
+filter, so no choice here changes it.
 
 Ranking is restricted to query positions that align to a resolved PDB residue (1W85 A and
 2VPZ A/B each lose one). Ties take exactly *k* — MSA Pairformer's `get_top_L_pairs`
@@ -94,11 +97,13 @@ with `< 8`, and on this set the two agree exactly — no Cβ pair lies at 8.000 
 
 ## Caveats — please read before quoting a number
 
-**P@L has no settled sequence separation.** MSA Pairformer's `get_p_at_l`/`get_p_at_k`
-default to `minsep=24` while its own `compute_precision` uses 6, and the published
-reference table carries **interface P@C only — no P@L at all**, so nothing external
-settles it. Both are reported. Never quote a single P@L as "comparable to published"
-without saying which separation it used.
+**P@L separation: 24.** The reference table carries interface P@C only, so the
+convention cannot be inferred from it — but Akiyama et al.'s own analysis notebook
+settles it. `Cell_2026_analysis_notebooks/Figure2/Figure2_MSAPairformer.ipynb` scores
+monomers with `get_p_at_k(..., minsep=24, upper_triangle=True)` and the interface with
+`minsep=0, upper_triangle=False`. This repo defaults to 24 and matches their interface
+treatment exactly; 6 is reported alongside because their `utils.compute_precision` uses
+it. Always say which separation a P@L used.
 
 **The Potts baseline is not "GREMLIN as published."** `predictors/gremlin.py` is a PyTorch
 pseudo-likelihood port using Adam rather than L-BFGS-B, 150 steps at lr 0.05, a
@@ -107,11 +112,37 @@ pseudo-likelihood Potts baseline.
 
 **Our gLM2 numbers are a reconstruction, not the published column.** The published table
 gives one number per method and no maps, so the maps were rebuilt by categorical Jacobian.
-They agree with the published gLM2 column at r = 0.89, median |Δ| = 0.002, and within 0.01
-on 21 of 30. The two visible one-contact differences are 3G5O A-B (39/92 here vs 40/92)
-and 3IP4 A-C (16/146 vs 17/146). Two complexes differ more because the published table
-scores a *larger* interface: 3A0R is exactly 9/34 and 3RRL 6/161, against our C of 29 and
-148. Both columns ship side by side; don't average across them.
+Agreement is close but not exact: **15 of 30 are bit-identical, 23 of 30 agree within a
+single contact**, median |Δ| = 0.0020, r = 0.89 (0.98 once the four different-interface
+complexes are removed). Means: ours 0.0535, published 0.0694 — a gap driven mostly by
+3A0R alone (0 vs 8 contacts of 29).
+
+Three causes were investigated, and they are listed with what the evidence actually shows:
+
+1. **Different query sequences (confirmed, and the best-supported cause).** Their repo
+   ships the paired MSAs for 2ONK and 1B70. 1B70's query matches ours exactly (1040
+   residues), but **2ONK's is 501 residues against our 492** — it starts with our chain A,
+   matches for all 492, then carries nine more C-terminal residues. Their pipeline predicts
+   on the longer construct and masks down to resolved positions afterwards (`cif_mask_a`,
+   `pred_mask_a`); this repo predicts on the resolved chain directly. gLM2 is
+   context-sensitive, so predict-then-mask and mask-then-predict are different
+   computations. This also explains why the discrepancy is erratic rather than systematic:
+   it depends how much extra sequence each construct carries.
+2. **Different contact truth (confirmed on four complexes).** See the contact-definition
+   table above.
+3. **Tensor vs matrix symmetrisation (tested, ruled out).** Their `jac_to_con` symmetrises
+   the 4-D Jacobian before centering; this repo symmetrises the 2-D matrix after reduction,
+   as TattaBio's notebook does. Recomputing six complexes both ways moves results by only
+   1–2 contacts, does not improve agreement overall (mean |Δ| 0.0325 vs 0.0342), and breaks
+   2ONK, which currently matches exactly. The default is unchanged.
+
+Note their published `utils.get_distance_matrix` cannot have produced the maps: line 95
+reads `... == chain_id) and th`, which raises `NameError` at runtime. The ground truth is
+loaded from `data/Figure2_heterooligomer_contact_prediction/target_data.pkl`, which is not
+in their repo, so their contact maps cannot be reproduced from public code and a direct
+map-to-map diff is not possible.
+
+Both columns ship side by side; don't average across them.
 
 **Reference coverage is partial.** MSA Transformer is blank on four rows (1B70, 1BXR,
 1RM6 A-B, 1IXR), every other method on 1IXR alone. Take column means over the non-null

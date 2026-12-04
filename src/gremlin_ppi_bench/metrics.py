@@ -27,12 +27,19 @@ from dataclasses import dataclass, asdict
 import numpy as np
 
 __all__ = ["InterfaceScore", "ChainScore", "precision_at_k",
-           "score_interface", "score_chain", "MINSEPS"]
+           "score_interface", "score_chain", "MINSEPS", "DEFAULT_MINSEP"]
 
-#: Both conventions are reported. MSA_Pairformer's `get_p_at_l`/`get_p_at_k` default
-#: to 24 (long-range only) while its `compute_precision` uses 6; the published
-#: reference table carries no P@L, so nothing external settles it.
-MINSEPS = (6, 24)
+#: 24 is the convention behind the published numbers. It is not inferable from the
+#: reference table (which carries interface P@C only), but Akiyama et al.'s own
+#: analysis notebook settles it -- Figure2_MSAPairformer.ipynb scores monomers with
+#: `get_p_at_k(..., minsep=24, upper_triangle=True)` and the interface with
+#: `minsep=0, upper_triangle=False`. 6 is still reported alongside, because their
+#: `utils.compute_precision` uses it and it costs nothing to carry both.
+#:
+#: NOTE this affects the per-chain P@L control ONLY. Interface P@C uses the full
+#: La x Lb block with no separation filter, so no value here changes it.
+DEFAULT_MINSEP = 24
+MINSEPS = (24, 6)
 
 
 @dataclass(frozen=True)
@@ -106,7 +113,7 @@ def score_interface(stem: str, pred_inter: np.ndarray, truth_inter: np.ndarray,
 
 def score_chain(stem: str, chain: str, which: str, pred_intra: np.ndarray,
                 truth_intra: np.ndarray, valid: np.ndarray,
-                *, minsep: int) -> ChainScore:
+                *, minsep: int = DEFAULT_MINSEP) -> ChainScore:
     """P@L over one chain's own intra-chain map, k = the chain's mapped length."""
     n = len(valid)
     if pred_intra.shape != (n, n) or truth_intra.shape != (n, n):

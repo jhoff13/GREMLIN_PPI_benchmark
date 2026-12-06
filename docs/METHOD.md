@@ -137,9 +137,10 @@ Both matrices are symmetric, so scoring the `B × A` block (as the authors do) a
 
 The pseudocode is exact; the arithmetic is not.
 
-- **Load weights in float32** with fp16 autocast, as the authors' notebook does. bfloat16
-  weights (8-bit mantissa against 23) change results at the ranking boundary — it is what
-  separates 3MML exact from off-by-one. Use `--dtype`.
+- **Load weights in float32** with fp16 autocast, as the authors' notebook does. This is
+  the faithful setting, but note it is not the *more accurate* one: against the published
+  column both float32 and bfloat16 score 28/30, and switching between them moves exactly
+  two complexes, one in each direction. Use `--dtype`.
 - **Ties at rank C are resolved arbitrarily.** This matters only when the relative score
   gap between rank `C` and rank `C+1` is around 1e-4 or less. Ten of the thirty complexes
   sit in that band, and every disagreement with the published column falls inside it.

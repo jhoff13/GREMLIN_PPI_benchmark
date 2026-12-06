@@ -176,24 +176,36 @@ investigated:
 mean 0.0535). See `src/gremlin_ppi_bench/akiyama.py`; score with `scripts/score_akiyama.py`
 and compare with `scripts/three_way_table.py`.
 
-The two residuals -- 1RM6 B-C (4/93 against 5/93) and 3MML A-B (2/116 against 3/116) --
-are rank-ordering noise at the P@C cutoff, not a remaining difference in method. Ranking
-the interface block by predicted score and measuring the relative score gap between rank C
-and rank C+1 separates the set cleanly:
+The residuals are rank-ordering noise at the P@C cutoff, not a remaining difference in
+method, and the clearest evidence is that **running in float32 does not improve the count**.
 
-| relative gap at cutoff | complexes | wrong |
+| | exact | mean | residuals |
+|---|---|---|---|
+| bfloat16 weights | 28/30 | 0.0688 | 1RM6 B-C, 3MML A-B |
+| float32 weights | 28/30 | 0.0689 | 1RM6 B-C, 2Y69 A-C |
+| published | -- | 0.0694 | -- |
+
+Switching dtype moves **exactly two scores, one in each direction**: 3MML A-B goes 2 -> 3
+hits (correct) and 2Y69 A-C goes 9 -> 8 (incorrect). Net zero. float32 is the authors'
+configuration and is therefore the more faithful default, but it is not more accurate here
+-- it reshuffles which narrow-margin complex lands wrong.
+
+Ranking each interface block by predicted score and measuring the relative gap between
+rank C and rank C+1 shows why. Every disagreement, under either dtype, falls among the 12
+narrowest-margin complexes of 30:
+
+| fragility rank | relative gap | wrong under |
 |---|---|---|
-| < 1e-4 ("fragile") | 10 | **2** |
-| >= 1e-4 | 20 | **0** |
+| 5. 1RM6 B-C | 3.97e-05 | both |
+| 6. 3MML A-B | 4.21e-05 | bfloat16 |
+| 12. 2Y69 A-C | 1.82e-04 | float32 |
 
-Both misses sit in the fragile tail (3.97e-05 and 4.21e-05, the 5th and 6th narrowest of
-30), and every complex with any real margin is exact. A difference in method would scatter
-errors across the range rather than confine them to it. Two candidate perturbations were
-tested directly and neither moves these scores: weight dtype (bfloat16 against the
-notebook's float32 under fp16 autocast) and Jacobian batch size (160 rows per forward pass
-against the notebook's 20). Tokenization was also checked and is byte-identical. What
-remains is GPU kernel and library-version numerics, which are not portable between stacks.
-Use `--dtype` and `--budget` to vary either.
+Ranks 13-30, everything with a gap above ~3e-4, are exact under both. A difference in
+method would scatter errors across the range rather than confine them to the tail.
+Jacobian batch size (160 rows per forward pass against the notebook's 20) was also tested
+and moves nothing at all; tokenization is byte-identical. What remains is GPU kernel and
+library-version numerics, which are not portable between stacks. Use `--dtype` and
+`--budget` to vary either.
 
 Note their published `utils.get_distance_matrix` cannot have produced the maps: line 95
 reads `... == chain_id) and th`, which raises `NameError` at runtime. The ground truth

@@ -17,8 +17,13 @@ __all__ = ["main"]
 def _load_predictor(args):
     if args.model == "glm2":
         from .predictors.glm2 import GLM2Predictor
+        # The two frames differ in the Jacobian reduction, so the frame picks it:
+        # "akiyama" symmetrises the 4-D tensor, "default" the reduced matrix.
+        frame = getattr(args, "frame", "akiyama")
         return GLM2Predictor(args.checkpoint, revision=args.revision,
-                             device=args.device)
+                             device=args.device,
+                             reduction="tensor" if frame == "akiyama" else "matrix",
+                             dtype=getattr(args, "dtype", "float32"))
     if args.model == "gremlin":
         from .predictors.gremlin import GremlinPredictor
         return GremlinPredictor(device=args.device)
@@ -44,7 +49,52 @@ def _score_one(cx: Complex, pred_full: np.ndarray, masks) -> tuple[dict, list[di
     return rec, chains
 
 
+def _cmd_score_akiyama(args) -> int:
+    """Score in the authors' frame -- the one comparable to the published table."""
+    import pandas as pd
+
+    from .akiyama import load_targets, score_interface
+
+    predictor = _load_predictor(args)
+    targets = load_targets()
+    if args.only:
+        want = set(args.only.split(","))
+        targets = {k: v for k, v in targets.items() if k in want}
+    keys = sorted(targets, key=lambda k: len(targets[k].query_seq))
+    print(f"{predictor.name}: {len(keys)} complexes (akiyama frame)", file=sys.stderr)
+
+    rows = []
+    for i, key in enumerate(keys, 1):
+        t = targets[key]
+        pdb_a, ch_a, _, ch_b = key.split("_")
+        cx = Complex(stem=key, pdb=pdb_a, chain_a=ch_a, chain_b=ch_b,
+                     seq_a=t.seq_a, seq_b=t.seq_b, n_contacts=0, ref_key=key)
+        full = predictor.predict_full(cx)
+        if args.invert:
+            full = -full
+        p, c, hits = score_interface(full, t)
+        rows.append({"stem": key, "pdb": pdb_a, "method": predictor.name,
+                     "C": c, "hits": hits, "p_at_c": p,
+                     "len_a": len(t.seq_a), "len_b": len(t.seq_b)})
+        print(f"  [{i}/{len(keys)}] {key:<22} C={c:>4} P@C={p:.4f}",
+              file=sys.stderr, flush=True)
+        if args.save_maps:
+            Path(args.save_maps).mkdir(parents=True, exist_ok=True)
+            np.save(Path(args.save_maps) / f"{key}.npy", full)
+
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(out, sep="\t", index=False)
+    finite = [r["p_at_c"] for r in rows if np.isfinite(r["p_at_c"])]
+    print(f"\nmean P@C = {np.mean(finite):.4f} over {len(finite)} complexes",
+          file=sys.stderr)
+    print(f"-> {out}", file=sys.stderr)
+    return 0
+
+
 def cmd_score(args) -> int:
+    if getattr(args, "frame", "akiyama") == "akiyama":
+        return _cmd_score_akiyama(args)
     import pandas as pd
     predictor = _load_predictor(args)
     masks = dataset.load_masks()
@@ -151,6 +201,11 @@ def main(argv: list[str] | None = None) -> int:
                         "unpinned hub id runs whatever modeling code is current")
     s.add_argument("--msa-dir", type=Path, default=None,
                    help="directory of <STEM>.paired.faa, for MSA-based models")
+    s.add_argument("--frame", default="akiyama", choices=["akiyama", "default"],
+                   help="akiyama (default): the authors' frame, comparable to the "
+                        "published table. default: this repo's mmCIF build.")
+    s.add_argument("--dtype", default="float32",
+                   help="gLM2 weight dtype; float32 matches the published setup")
     s.add_argument("--out", required=True)
     s.add_argument("--device", default=None)
     s.add_argument("--only", default=None, help="comma-separated stems, for testing")

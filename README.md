@@ -12,6 +12,9 @@ gpb score --model glm2 --checkpoint tattabio/gLM2_650M --out results/mine.tsv
 gpb compare results/mine.tsv
 ```
 
+That scores the 30 complexes in the frame the published numbers were computed in. Add
+`--frame default` for this repo's independent mmCIF build — see below.
+
 Because gLM2-class models are alignment-free, the benchmark needs only sequences plus
 structural truth — so all of it is **under 1 MB and ships in git**. No downloads, no MSAs.
 
@@ -21,9 +24,12 @@ places this is easy to get wrong.
 
 ## The benchmark set
 
-31 chain-pairs over 25 PDB entries. **30 are scorable**: 1IXR A-C's two chains never come
-within 8 Å, so its P@C is undefined, which is also why the published reference table
-leaves that row blank for every method.
+**30 chain-pairs** over 25 PDB entries, as scored by default.
+
+The independent `--frame default` build has 31: it adds 1IXR A-C and 2Y69 B-C, drops
+1QOP A-B, and pairs 3A0R as A-B rather than A-D. 1IXR A-C is unscorable either way — its
+two chains never come within 8 Å, so P@C is undefined, which is why the published
+reference table leaves that row blank for every method.
 
 | file | what |
 |---|---|
@@ -32,20 +38,24 @@ leaves that row blank for every method.
 | `data/contacts/<STEM>.npz` | ground truth: `contact` (L×L), `inter` (La×Lb) |
 | `data/query_masks.json` | which query positions map to a resolved PDB residue |
 | `data/reference_scores.tsv` | the published per-method interface P@C |
-| `data/akiyama_frame/<KEY>.npz` | second split: the authors' own 30-target evaluation frame |
+| `data/akiyama_frame/<KEY>.npz` | the default scoring frame: 30 targets, as the authors defined them |
 | `results/reproduced.tsv` | our four gLM2 checkpoints plus a Potts baseline |
-| `results/akiyama_650M_tensor_*.tsv` | gLM2 650M scored in the authors' frame |
+| `results/akiyama_650M_*.tsv` | gLM2 650M in the authors' frame, bfloat16 and float32 |
 
-## Two splits
+## The second frame
 
-The default split is built from mmCIF by this repo: the query is the resolved chain, and
-unresolved residues are simply absent. It is self-contained and independently derived.
+`gpb score` uses the authors' evaluation frame by default, because that is the one whose
+numbers are comparable to the published table — gLM2 650M reaches **28/30 exact** in it.
 
-`data/akiyama_frame` is the authors' own frame, extracted from their `target_data.pkl` by
-`scripts/build_akiyama_frame.py`. It differs in the query sequence, the scoring frame and
-the Jacobian reduction, and it is the one that reproduces the published column. It has 30
-targets to the default split's 31: it adds 1QOP A-B, keys 3A0R as A-D rather than A-B, and
-omits 1IXR A-C (no inter-chain contacts) and 2Y69 B-C. See the caveats below.
+A second, independent frame built from mmCIF by this repo ships alongside it under
+`--frame default`. It is self-contained and regenerable from RCSB, which is how the
+placeholder-coordinate inflation in the published maps was caught, but it reaches only
+15/30 against the published column and disagrees with the paper on four contact
+denominators. Use it to audit the ground truth, not to quote comparable numbers.
+
+The frames differ in the model input, the scoring frame, the Jacobian reduction and the
+complex list. [docs/METHOD.md](docs/METHOD.md) has the full computation; the caveats below
+have the evidence. **Don't average across them.**
 
 ## Metrics
 

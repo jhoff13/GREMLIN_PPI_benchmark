@@ -15,6 +15,10 @@ gpb compare results/mine.tsv
 Because gLM2-class models are alignment-free, the benchmark needs only sequences plus
 structural truth — so all of it is **under 1 MB and ships in git**. No downloads, no MSAs.
 
+**[docs/METHOD.md](docs/METHOD.md)** gives the full computation as pseudocode: categorical
+Jacobian, APC reduction, contact truth, frame reconciliation and P@C — including the three
+places this is easy to get wrong.
+
 ## The benchmark set
 
 31 chain-pairs over 25 PDB entries. **30 are scorable**: 1IXR A-C's two chains never come
@@ -28,7 +32,20 @@ leaves that row blank for every method.
 | `data/contacts/<STEM>.npz` | ground truth: `contact` (L×L), `inter` (La×Lb) |
 | `data/query_masks.json` | which query positions map to a resolved PDB residue |
 | `data/reference_scores.tsv` | the published per-method interface P@C |
+| `data/akiyama_frame/<KEY>.npz` | second split: the authors' own 30-target evaluation frame |
 | `results/reproduced.tsv` | our four gLM2 checkpoints plus a Potts baseline |
+| `results/akiyama_650M_tensor_*.tsv` | gLM2 650M scored in the authors' frame |
+
+## Two splits
+
+The default split is built from mmCIF by this repo: the query is the resolved chain, and
+unresolved residues are simply absent. It is self-contained and independently derived.
+
+`data/akiyama_frame` is the authors' own frame, extracted from their `target_data.pkl` by
+`scripts/build_akiyama_frame.py`. It differs in the query sequence, the scoring frame and
+the Jacobian reduction, and it is the one that reproduces the published column. It has 30
+targets to the default split's 31: it adds 1QOP A-B, keys 3A0R as A-D rather than A-B, and
+omits 1IXR A-C (no inter-chain contacts) and 2Y69 B-C. See the caveats below.
 
 ## Metrics
 
@@ -43,6 +60,9 @@ triangle only, `|i−j| ≥ minsep`, *k* = that chain's mapped length. **minsep 
 
 `minsep` affects P@L only. Interface P@C uses the full La×Lb block with no separation
 filter, so no choice here changes it.
+
+Full pseudocode for both metrics, and for everything upstream of them, is in
+[docs/METHOD.md](docs/METHOD.md).
 
 Ranking is restricted to query positions that align to a resolved PDB residue (1W85 A and
 2VPZ A/B each lose one). Ties take exactly *k* — MSA Pairformer's `get_top_L_pairs`
@@ -71,9 +91,9 @@ will populate `cx.msa` from `--msa-dir`.
 Two residues are in contact when their Cβ atoms (Cα for glycine or a missing CB) are
 within 8 Å; interface contacts are the inter-chain subset.
 
-**This rule was reverse-engineered, not taken from either paper**, and the evidence for it
-is partial. The published P@C values are exact rationals `k / C`, so C can be recovered
-from them. Measured across all 30 scorable complexes and all five methods:
+**This rule was reverse-engineered, not taken from either paper.** The published P@C
+values are exact rationals `k / C`, so C can be recovered from them. Measured across the
+30 scorable complexes of this split and all five methods:
 
 | | complexes | meaning |
 |---|---|---|
@@ -82,10 +102,22 @@ from them. Measured across all 30 scorable complexes and all five methods:
 | **inconsistent** | **4** | our C cannot produce the published values: 1ZUN A-B (ours 145, theirs 140), 3A0R A-B (29 / 34), 3MML A-B (109 / 116), 3RRL A-B (148 / 161) |
 | undetermined | 1 | 2Y69 B-C, where every method scored zero |
 
-So the rule is well supported but not proven: on four complexes the reference pipeline
-scored a *different interface*, and 2D1P does not pin C = 40 as was once claimed (0.6 is
-12/20 as readily as 24/40). `tests/test_methods_check.py` asserts this exact partition so
-it cannot quietly drift.
+Note 2D1P does not pin C = 40 as was once claimed (0.6 is 12/20 as readily as 24/40).
+
+**All four inconsistencies are resolved, and they were ours.** The authors' own frame
+(`data/akiyama_frame`, see below) gives 1ZUN 140, 3MML 116, 3RRL 161 and 3A0R 34 — the
+published denominator in every case — and `C x published P@C` is an integer for all 30
+targets across all five methods, with no exceptions. The cause is structural: this split
+deletes unresolved residues before measuring distances, while the reference pipeline keeps
+them and masks afterwards, so on these four complexes the two measure a *different
+interface*. Both partitions are asserted in the test suite
+(`test_methods_check.py`, `test_akiyama_frame.py`) so neither can quietly drift.
+
+One finding worth recording: the published table's **3A0R row is keyed `3A0R_A_3A0R_B`
+but its denominator is 34, the A-D contact count** — x34 yields integer hit counts for all
+five methods, x29 yields none, and the authors' own data keys it A-D. Same complex,
+mislabelled chain. This split builds A-B, which is why 3A0R was its single worst
+disagreement.
 
 1IXR A-C's zero inter-chain contacts independently explain its blank row under every
 method. `gpb build-truth` rebuilds `data/contacts/` from **freshly downloaded** mmCIF —
@@ -112,35 +144,61 @@ pseudo-likelihood Potts baseline.
 
 **Our gLM2 numbers are a reconstruction, not the published column.** The published table
 gives one number per method and no maps, so the maps were rebuilt by categorical Jacobian.
-Agreement is close but not exact: **15 of 30 are bit-identical, 23 of 30 agree within a
-single contact**, median |Δ| = 0.0020, r = 0.89 (0.98 once the four different-interface
-complexes are removed). Means: ours 0.0535, published 0.0694 — a gap driven mostly by
-3A0R alone (0 vs 8 contacts of 29).
+In this split's own frame, agreement is close but not exact: **15 of 30 are bit-identical,
+23 of 30 agree within a single contact**, median |D| = 0.0020, r = 0.89. Means: ours
+0.0535, published 0.0694.
 
-Three causes were investigated, and they are listed with what the evidence actually shows:
+That gap is now explained, and it was never the method. Three differences were
+investigated:
 
-1. **Different query sequences (confirmed, and the best-supported cause).** Their repo
-   ships the paired MSAs for 2ONK and 1B70. 1B70's query matches ours exactly (1040
-   residues), but **2ONK's is 501 residues against our 492** — it starts with our chain A,
-   matches for all 492, then carries nine more C-terminal residues. Their pipeline predicts
-   on the longer construct and masks down to resolved positions afterwards (`cif_mask_a`,
-   `pred_mask_a`); this repo predicts on the resolved chain directly. gLM2 is
-   context-sensitive, so predict-then-mask and mask-then-predict are different
-   computations. This also explains why the discrepancy is erratic rather than systematic:
-   it depends how much extra sequence each construct carries.
-2. **Different contact truth (confirmed on four complexes).** See the contact-definition
-   table above.
-3. **Tensor vs matrix symmetrisation (tested, ruled out).** Their `jac_to_con` symmetrises
-   the 4-D Jacobian before centering; this repo symmetrises the 2-D matrix after reduction,
-   as TattaBio's notebook does. Recomputing six complexes both ways moves results by only
-   1–2 contacts, does not improve agreement overall (mean |Δ| 0.0325 vs 0.0342), and breaks
-   2ONK, which currently matches exactly. The default is unchanged.
+1. **The query sequence (confirmed, and the dominant cause).** Their
+   `Figure2_GLM2_categorical_jacobian.ipynb` reads the query straight out of the
+   alignment -- `query_seq = oFile.readlines()[1].strip()` -- and that string is the model
+   input. It is neither SEQRES nor the resolved chain: for 2ONK the three are 524, 501 and
+   492 residues. This split predicts on the resolved chain, so gLM2 is seeing a different
+   protein, and nothing downstream can undo that.
+2. **Scoring intersects rather than pads (confirmed).** Their scoring applies two masks in
+   two different frames -- `pred[msa_mask][:, msa_mask]` and `truth[cif_mask][:, cif_mask]`
+   -- which always select equal counts. Positions present in only one frame are deleted
+   from *both sides*. Padding the truth up to the query frame instead leaves those
+   positions in the ranking pool carrying real predicted scores against a truth of 0 by
+   construction, which can only displace a hit: a weakly downward-biased estimate of the
+   same quantity.
+3. **Tensor vs matrix symmetrisation (confirmed, a real difference).** Their `jac_to_con`
+   symmetrises the 4-D Jacobian *before* centering and then skips the matrix step; this
+   split symmetrises the 2-D matrix after reduction, as TattaBio's notebook does. The two
+   are not equivalent. An earlier revision of this file called this "tested, ruled out" on
+   the strength of a six-complex trial; that was wrong -- 1B70, which has an identical
+   query *and* an identical denominator, resolves only under tensor symmetrisation.
+
+`data/akiyama_frame` applies all three, and that **reproduces the published column: 28 of
+30 exact, mean 0.0688 against the published 0.0694** (this split's own frame: 15 of 30,
+mean 0.0535). See `src/gremlin_ppi_bench/akiyama.py`; score with `scripts/score_akiyama.py`
+and compare with `scripts/three_way_table.py`.
+
+The two residuals -- 1RM6 B-C (4/93 against 5/93) and 3MML A-B (2/116 against 3/116) --
+are rank-ordering noise at the P@C cutoff, not a remaining difference in method. Ranking
+the interface block by predicted score and measuring the relative score gap between rank C
+and rank C+1 separates the set cleanly:
+
+| relative gap at cutoff | complexes | wrong |
+|---|---|---|
+| < 1e-4 ("fragile") | 10 | **2** |
+| >= 1e-4 | 20 | **0** |
+
+Both misses sit in the fragile tail (3.97e-05 and 4.21e-05, the 5th and 6th narrowest of
+30), and every complex with any real margin is exact. A difference in method would scatter
+errors across the range rather than confine them to it. Two candidate perturbations were
+tested directly and neither moves these scores: weight dtype (bfloat16 against the
+notebook's float32 under fp16 autocast) and Jacobian batch size (160 rows per forward pass
+against the notebook's 20). Tokenization was also checked and is byte-identical. What
+remains is GPU kernel and library-version numerics, which are not portable between stacks.
+Use `--dtype` and `--budget` to vary either.
 
 Note their published `utils.get_distance_matrix` cannot have produced the maps: line 95
-reads `... == chain_id) and th`, which raises `NameError` at runtime. The ground truth is
-loaded from `data/Figure2_heterooligomer_contact_prediction/target_data.pkl`, which is not
-in their repo, so their contact maps cannot be reproduced from public code and a direct
-map-to-map diff is not possible.
+reads `... == chain_id) and th`, which raises `NameError` at runtime. The ground truth
+comes from `target_data.pkl`, which is not in their repo, so the published contact maps
+cannot be reproduced from public code alone.
 
 Both columns ship side by side; don't average across them.
 

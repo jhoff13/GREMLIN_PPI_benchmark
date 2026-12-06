@@ -43,7 +43,8 @@ class GLM2Predictor(BasePredictor):
 
     def __init__(self, checkpoint: str = "tattabio/gLM2_650M", *,
                  revision: str | None = None, device: str | None = None,
-                 budget: int = 30_000, dtype: str = "bfloat16"):
+                 budget: int = 30_000, dtype: str = "bfloat16",
+                 reduction: str = "matrix"):
         import torch
         from transformers import AutoModelForMaskedLM, AutoTokenizer
 
@@ -51,6 +52,9 @@ class GLM2Predictor(BasePredictor):
         self.checkpoint = checkpoint
         self.revision = revision
         self.budget = budget
+        # "matrix" is TattaBio's reduction; "tensor" is Akiyama et al.'s, which
+        # symmetrises the 4-D tensor before centering. See `apc.frobenius_reduce`.
+        self.reduction = reduction
         self._torch = torch
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         # `trust_remote_code` executes modeling code from the checkpoint, and an
@@ -106,4 +110,6 @@ class GLM2Predictor(BasePredictor):
             jac[s:s + len(blk)] = lg.reshape(len(blk), 20, n, 20)
         jac -= fx                                       # broadcast over (j, b)
 
-        return apc_correct(frobenius_reduce(jac)).astype(np.float32)
+        return apc_correct(
+            frobenius_reduce(jac, symmetrise=self.reduction)
+        ).astype(np.float32)

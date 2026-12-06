@@ -231,8 +231,19 @@ def test_contact_counts_against_published_denominators():
 @pytest.mark.gpu
 def test_end_to_end_glm2():
     """One small complex from sequences -> P@C. Needs a GPU and a checkpoint."""
-    from gremlin_ppi_bench.predictors.glm2 import GLM2Predictor
     import os
+
+    import transformers
+
+    # gLM2 ships safetensors only, which transformers learned to load as the
+    # default weight format in 4.30. Older versions report the checkpoint as
+    # having no weights at all, which looks like a missing model rather than a
+    # stale environment.
+    if tuple(int(x) for x in transformers.__version__.split(".")[:2]) < (4, 30):
+        pytest.skip(f"transformers {transformers.__version__} < 4.30 cannot load "
+                    f"safetensors-only checkpoints")
+
+    from gremlin_ppi_bench.predictors.glm2 import GLM2Predictor
     ckpt = os.environ.get("GPB_GLM2_CHECKPOINT", "tattabio/gLM2_650M")
     cx = next(c for c in gpb.benchmark() if c.stem == "3G5O_AB")
     masks = dataset.load_masks()[cx.stem]

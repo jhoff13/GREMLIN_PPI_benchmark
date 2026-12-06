@@ -7,6 +7,8 @@ name = "gremlin-ppi-bench"
 version = "0.1.0"
 description = "Inter-chain contact prediction benchmark on the GREMLIN set (Ovchinnikov et al., eLife 2014)"
 readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Jordan Hoff" }]
 requires-python = ">=3.9"
 dependencies = ["numpy>=1.21", "pandas>=1.3", "biopython>=1.79"]
 

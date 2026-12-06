@@ -6,6 +6,9 @@ abstract: >-
   set, with a model-agnostic scorer and a gLM2 categorical-Jacobian evaluator.
 version: 0.1.0
 license: MIT
+authors:
+  - family-names: Hoff
+    given-names: Jordan
 references:
   - type: article
     title: >-

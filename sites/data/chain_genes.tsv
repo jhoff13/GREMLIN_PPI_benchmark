@@ -1,0 +1,56 @@
+pdb	chain	gene	locus	source
+1B70	A	pheS		https://www.uniprot.org/uniprotkb/P27001/entry
+1B70	B	pheT		https://www.uniprot.org/uniprotkb/P27002/entry
+1BXR	A	carB	b0033 JW0031	https://www.uniprot.org/uniprotkb/P00968/entry
+1BXR	B	carA	b0032 JW0030	https://www.uniprot.org/uniprotkb/P0A6F1/entry
+1EFP	A	etfA		https://www.uniprot.org/uniprotkb/P38974/entry
+1EFP	B	etfB		https://www.uniprot.org/uniprotkb/P38975/entry
+1EP3	A	pyrDB	llmg_1106	https://www.uniprot.org/uniprotkb/P54322/entry
+1EP3	B	pyrK	llmg_1105	https://www.uniprot.org/uniprotkb/P56968/entry
+1I1Q	A	trpE	STM1723	https://www.uniprot.org/uniprotkb/P00898/entry
+1I1Q	B	trpGD	STM1724	https://www.uniprot.org/uniprotkb/P00905/entry
+1IXR	A	ruvA	TTHA0291	https://www.uniprot.org/uniprotkb/Q9F1Q3/entry
+1IXR	C	ruvB	TTHA0406	https://www.uniprot.org/uniprotkb/Q5SL87/entry
+1QOP	A	trpA	STM1727	https://www.uniprot.org/uniprotkb/P00929/entry
+1QOP	B	TRPB		https://www.rcsb.org/structure/1QOP
+1RM6	A	hcrA		https://www.uniprot.org/uniprotkb/O33819/entry
+1RM6	B	hcrB		https://www.uniprot.org/uniprotkb/O33820/entry
+1RM6	C	hcrC		https://www.uniprot.org/uniprotkb/O33818/entry
+1TYG	B	thiS	BSU11680	https://www.uniprot.org/uniprotkb/O31617/entry
+1TYG	A	thiG	BSU11690	https://www.uniprot.org/uniprotkb/O31618/entry
+1W85	A	pdhA		https://www.uniprot.org/uniprotkb/P21873/entry
+1W85	B	pdhB		https://www.uniprot.org/uniprotkb/P21874/entry
+1ZUN	A	cysD	PSPTO_4433	https://www.uniprot.org/uniprotkb/Q87WW0/entry
+1ZUN	B	cysNC		https://www.rcsb.org/structure/1ZUN
+2D1P	B	tusC	b3344 JW3306	https://www.uniprot.org/uniprotkb/P45531/entry
+2D1P	C	tusB	b3343 JW3305	https://www.uniprot.org/uniprotkb/P45530/entry
+2NU9	A	sucD	b0729 JW0718	https://www.uniprot.org/uniprotkb/P0AGE9/entry
+2NU9	B	sucC	b0728 JW0717	https://www.uniprot.org/uniprotkb/P0A836/entry
+2ONK	A	wtpC	AF_0092	https://www.uniprot.org/uniprotkb/O30144/entry
+2ONK	C	wtpB	AF_0093	https://www.uniprot.org/uniprotkb/O30143/entry
+2VPZ	A	TT_C0155		https://www.uniprot.org/uniprotkb/Q72LA4/entry
+2VPZ	B	nrfC	TT_C0154	https://www.uniprot.org/uniprotkb/Q72LA5/entry
+2WDQ	C	sdhC	b0721 JW0711	https://www.uniprot.org/uniprotkb/P69054/entry
+2WDQ	D	sdhD	b0722 JW0712	https://www.uniprot.org/uniprotkb/P0AC44/entry
+2Y69	A	MT-CO1		https://www.uniprot.org/uniprotkb/P00396/entry
+2Y69	B	MT-CO2		https://www.uniprot.org/uniprotkb/P68530/entry
+2Y69	C	MT-CO3		https://www.uniprot.org/uniprotkb/P00415/entry
+3A0R	A	TM_1359		https://www.uniprot.org/uniprotkb/Q9X180/entry
+3A0R	B	TM_1360		https://www.uniprot.org/uniprotkb/Q9X181/entry
+3G5O	A	relF	Rv2865	https://www.uniprot.org/uniprotkb/O33347/entry
+3G5O	B	relG	Rv2866	https://www.uniprot.org/uniprotkb/O33348/entry
+3IP4	A	gatA	SAV1900	https://www.uniprot.org/uniprotkb/P63488/entry
+3IP4	B	gatB	SAV1899	https://www.uniprot.org/uniprotkb/P64201/entry
+3IP4	C	gatC	SAV1901	https://www.uniprot.org/uniprotkb/P68807/entry
+3MML	A	MSMEG_0435		https://www.uniprot.org/uniprotkb/A0QPL0/entry
+3MML	B	MSMEG_0436		https://www.uniprot.org/uniprotkb/A0QPL1/entry
+3OAA	G	EcDH1_4234		https://www.rcsb.org/structure/3OAA
+3OAA	H	atpC, EcDH1_4236		https://www.rcsb.org/structure/3OAA
+3PNL	A	dhaK	b1200 JW5187	https://www.uniprot.org/uniprotkb/P76015/entry
+3PNL	B	dhaL	b1199 JW5186	https://www.uniprot.org/uniprotkb/P76014/entry
+3RPF	A	moaE	HP_0800	https://www.uniprot.org/uniprotkb/P56422/entry
+3RPF	D	HP_0801		https://www.uniprot.org/uniprotkb/O25482/entry
+3RRL	A	scoA	HP_0691	https://www.uniprot.org/uniprotkb/P56006/entry
+3RRL	B	scoB	HP_0692	https://www.uniprot.org/uniprotkb/P56007/entry
+4HR7	A	accC	b3256 JW3224	https://www.uniprot.org/uniprotkb/P24182/entry
+4HR7	B	accB	b3255 JW3223	https://www.uniprot.org/uniprotkb/P0ABD8/entry

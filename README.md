@@ -271,3 +271,16 @@ source of the complex set, not of the scores.
 (`get_contacts`, `get_p_at_k`, `get_p_at_l`, `download_rcsb_pdb`) and
 [gLM2](https://github.com/TattaBio/gLM2) (`categorical_jacobian_gLM2.ipynb`).
 Both are transcribed into `tests/reference_impl.py` as the comparison target.
+
+## Offline results explorer
+
+The [visualization harness](sites/README.md) builds and serves the
+benchmark overview and interactive contact maps. From the repository root:
+
+```bash
+python sites/build.py
+python -m http.server 8765 --bind 127.0.0.1 --directory sites/dist
+```
+
+Open [the local explorer](http://localhost:8765/) or open
+`sites/dist/index.html` directly in a browser.

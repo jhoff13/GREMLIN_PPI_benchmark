@@ -1,0 +1,1208 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>GREMLIN · Contact atlas</title>
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f6f0;
+      color: #183333;
+      font:
+        15px system-ui,
+        sans-serif;
+    }
+    header {
+      background: #123938;
+      color: white;
+      padding: 22px max(4vw, 20px);
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    header strong {
+      margin-right: auto;
+      letter-spacing: 0.04em;
+    }
+    main {
+      max-width: 1460px;
+      margin: auto;
+      padding: 24px 4vw 60px;
+    }
+    h1 {
+      font-size: clamp(26px, 3vw, 34px);
+      margin: 10px 0 16px;
+    }
+    h2 {
+      font-size: 21px;
+    }
+    button,
+    select {
+      font: inherit;
+      padding: 7px 12px;
+      border: 1px solid #a9b9af;
+      border-radius: 5px;
+      background: white;
+      color: #173836;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: #bcdfae;
+    }
+    label {
+      display: inline-flex;
+      gap: 7px;
+      align-items: center;
+    }
+    .controls,
+    .panels {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin: 15px 0;
+    }
+    .panels {
+      align-items: flex-start;
+    }
+    .panel,
+    article {
+      background: white;
+      border: 1px solid #cdd6ca;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .panel {
+      flex: 1 1 330px;
+      max-width: 700px;
+      min-width: 0;
+    }
+    .panel h3 {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin: 0 0 8px;
+    }
+    .panel canvas {
+      display: block;
+      width: 100%;
+      image-rendering: pixelated;
+      cursor: crosshair;
+    }
+    .plot {
+      position: relative;
+      background: #f1f5f0;
+    }
+    .cross {
+      position: absolute;
+      pointer-events: none;
+      border: 1px solid #c65a28;
+      border-radius: 50%;
+      width: 11px;
+      height: 11px;
+      transform: translate(-50%, -50%);
+    }
+    small,
+    output {
+      color: #45605c;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    table {
+      border-collapse: collapse;
+      font-size: 14px;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+    td,
+    th {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid #dae0d9;
+    }
+    th {
+      vertical-align: bottom;
+    }
+    .bar {
+      display: inline-block;
+      background: #348579;
+      height: 9px;
+      border-radius: 3px;
+      margin-right: 8px;
+    }
+    input {
+      accent-color: #16736a;
+    }
+    output {
+      display: block;
+      min-height: 1.5em;
+    }
+    fieldset {
+      border: 0;
+      padding: 0;
+    }
+    details {
+      margin: 16px 0;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #d78638;
+    }
+    button,
+    .chips label,
+    td a {
+      transition:
+        background-color 0.15s,
+        color 0.15s;
+    }
+    button:hover {
+      background: #e7efe8;
+    }
+    header button,
+    header button[aria-pressed="true"] {
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      border-bottom: 2px solid transparent;
+      color: #cfe3dc;
+    }
+    header button[aria-pressed="true"] {
+      border-color: #bcdfae;
+      color: white;
+    }
+    header button:hover {
+      color: white;
+      background: #204745;
+    }
+    .scroll {
+      max-height: 65vh;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f0f3ec;
+    }
+    th button {
+      all: unset;
+      cursor: pointer;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    td a {
+      font-family: ui-monospace, monospace;
+      font-weight: 600;
+      color: #16736a;
+      text-decoration: none;
+    }
+    td a:hover,
+    th button:hover {
+      background: transparent;
+      text-decoration: underline;
+    }
+    th button:focus-visible,
+    td a:focus-visible,
+    .chips label:focus-within {
+      outline: 2px solid #b96b1f;
+    }
+    .muted td,
+    .muted a {
+      color: #70817e;
+    }
+    .bar-track {
+      display: inline-flex;
+      vertical-align: middle;
+      width: clamp(68px, 14vw, 160px);
+      margin-right: 10px;
+      background: #dfe9e2;
+      border-radius: 3px;
+    }
+    .bar {
+      margin: 0;
+    }
+    .chips {
+      gap: 6px;
+    }
+    .chips label {
+      position: relative;
+      padding: 5px 11px;
+      border: 1px solid #aebfb4;
+      border-radius: 99px;
+      cursor: pointer;
+      font-size: 13px;
+      background: white;
+    }
+    .chips label:has(:checked) {
+      color: #185f55;
+      background: #e2f1e9;
+      border-color: #20665d;
+    }
+    .chips label:hover {
+      box-shadow: 0 0 0 1px #548379;
+    }
+    .chips input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+    .stats,
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .stat {
+      padding: 8px 14px;
+      display: grid;
+      gap: 2px;
+      background: #edf2eb;
+      border-radius: 6px;
+    }
+    .stat strong {
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+    .legend {
+      align-items: center;
+      font-size: 13px;
+      color: #405a56;
+    }
+    .swatch {
+      border: 1px solid rgb(24 51 51 / 0.25);
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+      vertical-align: -1px;
+      border-radius: 2px;
+      margin-right: 5px;
+    }
+    .panel {
+      box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
+    }
+    .map-grid {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .axis-x {
+      grid-column: 2;
+      text-align: center;
+    }
+    .axis-y {
+      writing-mode: vertical-rl;
+      text-align: center;
+    }
+    .axis-y .arrow {
+      text-orientation: upright;
+    }
+    .plot {
+      aspect-ratio: 1;
+      outline: 1px solid #cdd6ca;
+    }
+    .plot canvas {
+      width: 100%;
+      height: 100%;
+    }
+    output {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      height: 2.7em;
+      line-height: 1.6;
+      padding: 7px 12px;
+      white-space: nowrap;
+      overflow-x: auto;
+      border: 1px solid #cdd6ca;
+      border-radius: 5px;
+      background: #f4f8f3;
+    }
+    .score-sort {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      padding: 4px 0;
+      width: 100%;
+      text-align: left;
+    }
+    .score-sort:hover {
+      background: transparent;
+      text-decoration: underline;
+    }
+    .context h1 {
+      margin: 0 auto 0 0;
+    }
+    .chips label:hover,
+    .chips label:has(:checked):hover {
+      background: #20665d;
+      color: white;
+    }
+    .bulk {
+      display: inline-flex;
+      padding: 2px;
+      margin-right: 4px;
+      border: 1px solid #cdd6ca;
+      border-radius: 7px;
+      background: #edf1eb;
+    }
+    .bulk button {
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      padding: 3px 9px;
+      font-size: 13px;
+    }
+    .bulk button:hover {
+      background: #dce7df;
+    }
+    .bulk button[aria-pressed="true"] {
+      background: white;
+      box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+    }
+
+    .targets :is(td, th):first-child {
+      position: sticky;
+      left: 0;
+      background: #f6f6f0;
+      z-index: 1;
+      box-shadow: 1px 0 #dbe1d9;
+    }
+    .targets th:first-child {
+      z-index: 3;
+      background: #f0f3ec;
+    }
+    .targets th button {
+      white-space: pre;
+    }
+    .segments {
+      display: inline-flex;
+    }
+    .segments button {
+      border-radius: 0;
+      margin-left: -1px;
+    }
+    .segments button:first-child {
+      border-radius: 6px 0 0 6px;
+    }
+    .segments button:last-child {
+      border-radius: 0 6px 6px 0;
+    }
+    .segments button[aria-pressed="true"],
+    .toolbar button[aria-pressed="true"] {
+      background: #e2f1e9;
+      color: #185f55;
+    }
+    .toolbar button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .panels {
+      align-items: stretch;
+      margin-bottom: 3px;
+    }
+    .panel .stats {
+      margin: 5px 0;
+    }
+    .panel .stat {
+      padding: 4px 9px;
+    }
+    .panel .stat strong {
+      font-size: 16px;
+    }
+    .map-badge {
+      background: #e5eee8;
+      color: #365950;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 12px;
+    }
+    .toolbar .chips {
+      margin: 0;
+    }
+
+    .targets td + td {
+      border-left: 1px solid #e3e8e1;
+    }
+    .map-badge {
+      margin-left: 8px;
+    }
+    .divider {
+      position: absolute;
+      pointer-events: none;
+      background: rgb(87 72 48 / 0.32);
+    }
+    .hover-tip {
+      position: fixed;
+      z-index: 5;
+      pointer-events: none;
+      background: #163c38;
+      color: white;
+      border-radius: 5px;
+      padding: 6px 9px;
+      font-size: 13px;
+      max-width: calc(100vw - 16px);
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+    }
+    .cross {
+      z-index: 1;
+      box-shadow: 0 0 0 1px white;
+    }
+    output {
+      pointer-events: none;
+    }
+    .divider.vertical {
+      top: 0;
+      bottom: 0;
+      width: 1px;
+    }
+    .divider.horizontal {
+      left: 0;
+      right: 0;
+      height: 1px;
+    }
+    @media (max-width: 640px) {
+      header {
+        flex-wrap: nowrap;
+        padding: 12px;
+        gap: 5px;
+      }
+      header strong {
+        font-size: 13px;
+        min-width: 0;
+      }
+      header button {
+        white-space: nowrap;
+        padding: 6px;
+        font-size: 13px;
+      }
+      output {
+        position: static;
+        height: auto;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        overflow: visible;
+        pointer-events: auto;
+      }
+    }
+    .gene-line { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+    .gene-line a { color: #16665c; font-weight: 600; }
+    #heading a { color: #16665c; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  </style>
+  <header>
+    <strong>GREMLIN / PPI benchmark</strong
+    ><button id="overview">Overview</button
+    ><button id="explore">Target explorer</button>
+  </header>
+  <main>
+    <div class="controls context">
+      <h1 id="heading"></h1>
+      <label
+        >Protocol
+        <select id="frame">
+          <option>Default</option>
+          <option>Akiyama</option>
+        </select></label
+      ><label id="targetLabel"
+        >Target
+        <select id="target"></select
+      ></label>
+    </div>
+    <section id="view"></section>
+  </main>
+  <script>
+    const data = "__BENCHMARK_DATA__";
+    const $ = (id) => document.getElementById(id);
+    function el(tag, text, parent) {
+      const node = document.createElement(tag);
+      if (text !== null) node.textContent = text;
+      if (parent) parent.append(node);
+      return node;
+    }
+    function button(text, action, parent) {
+      const b = el("button", text, parent);
+      b.onclick = action;
+      return b;
+    }
+    let page = "overview",
+      targetMetric = "P@C",
+      showTop = true,
+      zoom = 1,
+      center = [0.5, 0.5],
+      visible = new Set(),
+      selected,
+      sortKey = "Target",
+      ascending = true;
+    const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    const fmt = (x) => (x == null ? "—" : x.toFixed(2));
+    const group = () => data[$("frame").value];
+    function resetTarget() {
+      const t = group()[$("target").value];
+      visible = new Set(Object.keys(t.maps).slice(0, 1));
+      zoom = 1;
+      center = [0.5, 0.5];
+      render();
+    }
+    function preferredTarget(frame) {
+      const keys = Object.keys(data[frame]).sort();
+      return (
+        keys.find((k) => Object.keys(data[frame][k].maps).length) ||
+        keys.find((k) => k.startsWith("2ONK")) ||
+        keys[0]
+      );
+    }
+    function checkbox(name, on, fn, parent, disabled = false) {
+      const l = el("label", null, parent),
+        i = el("input", null, l);
+      i.type = "checkbox";
+      i.checked = on;
+      i.disabled = disabled;
+      i.onchange = () => fn(i.checked);
+      l.append(name);
+    }
+    function table(parent, head) {
+      const wrap = el("div", null, parent);
+      wrap.className = "scroll";
+      const t = el("table", null, wrap),
+        r = t.createTHead().insertRow();
+      head.forEach((h) => el("th", h, r));
+      return t.createTBody();
+    }
+    function mean(values) {
+      return values.length
+        ? values.reduce((a, b) => a + b, 0) / values.length
+        : null;
+    }
+    function scoreBar(cell, score, max) {
+      const track = el("span", null, cell),
+        bar = el("span", null, track);
+      track.className = "bar-track";
+      bar.className = "bar";
+      bar.style.width = (100 * score) / (max || 1) + "%";
+      cell.append(fmt(score));
+    }
+    function summary(v) {
+      $("heading").textContent = "Benchmark overview";
+      const entries = Object.entries(group()),
+        methods = [
+          ...new Set(entries.flatMap(([, t]) => Object.keys(t.scores))),
+        ].sort();
+      if (!selected) selected = new Set(methods);
+      const filters = el("div", null, v);
+      filters.className = "controls chips";
+      const bulk = el("div", null, filters);
+      bulk.className = "bulk";
+      bulk.setAttribute("role", "group");
+      bulk.setAttribute("aria-label", "Method selection");
+      for (const [label, items] of [
+        ["All", methods],
+        ["None", []],
+      ]) {
+        button(
+          label,
+          () => {
+            selected = new Set(items);
+            render();
+          },
+          bulk,
+        ).setAttribute("aria-pressed", selected.size === items.length);
+      }
+      methods.forEach((m) =>
+        checkbox(
+          m,
+          selected.has(m),
+          (on) => {
+            on ? selected.add(m) : selected.delete(m);
+            render();
+          },
+          filters,
+        ),
+      );
+      const common = selected.size
+        ? entries.filter(([, t]) =>
+            [...selected].every((m) => t.scores[m] != null),
+          )
+        : [];
+      const means = [...selected]
+        .map((m) => [
+          m,
+          mean(common.map(([, t]) => t.scores[m])),
+          common
+            .flatMap(([, t]) => t.chain_scores[m] || [])
+            .filter(Number.isFinite),
+        ])
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const hasPL = means.some(([, , chains]) => chains.length);
+      const maxPL = Math.max(
+        0,
+        ...means.map(([, , chains]) => mean(chains) ?? 0),
+      );
+      el(
+        "p",
+        "Means over " +
+          common.length +
+          " targets scored by all selected methods",
+        v,
+      );
+      const body = table(v, [
+        "Method",
+        "Interface P@C",
+        ...(hasPL ? ["Intra-chain P@L"] : []),
+        "Targets with P@C",
+      ]);
+      means.forEach(([m, s, chains]) => {
+        const r = body.insertRow();
+        r.insertCell().textContent = m;
+        scoreBar(r.insertCell(), s, means[0][1]);
+        if (hasPL) {
+          const cell = r.insertCell();
+          if (chains.length) scoreBar(cell, mean(chains), maxPL);
+          else cell.textContent = fmt(null);
+          cell.title = chains.length + " chains with P@L in shared targets";
+          cell.setAttribute("aria-label", cell.textContent + ", " + cell.title);
+        }
+        r.insertCell().textContent = entries.filter(
+          ([, t]) => t.scores[m] != null,
+        ).length;
+      });
+      el("h2", "Targets", v);
+      const metricLabel = el("label", "Target metric", v);
+      const metricSelect = el("select", null, metricLabel);
+      for (const name of ["P@C", "P@L"])
+        metricSelect.add(new Option(name, name));
+      metricSelect.value = targetMetric;
+      metricSelect.onchange = () => {
+        targetMetric = metricSelect.value;
+        render();
+      };
+      function targetScore(t, m) {
+        return targetMetric === "P@C"
+          ? t.scores[m]
+          : mean((t.chain_scores[m] || []).filter(Number.isFinite));
+      }
+      function sortBy(column) {
+        ascending = sortKey === column ? !ascending : column === "Target";
+        sortKey = column;
+        const scroll = tb.closest(".scroll");
+        const offset = [scroll.scrollLeft, scroll.scrollTop];
+        render();
+        const updated = v.querySelectorAll(".scroll")[1];
+        updated.scrollLeft = offset[0];
+        updated.scrollTop = offset[1];
+      }
+      const orderedMethods = means
+        .map(([method, pc, chains]) => [
+          method,
+          targetMetric === "P@C" ? pc : mean(chains),
+        ])
+        .sort(([a, x], [b, y]) => {
+          if (x == null || y == null)
+            return Number(x == null) - Number(y == null) || a.localeCompare(b);
+          return y - x || a.localeCompare(b);
+        })
+        .map(([method]) => method);
+      const cols = ["Target", "Contacts", ...orderedMethods];
+      const tb = table(v, cols);
+      tb.closest("table").className = "targets";
+      if (!cols.includes(sortKey)) {
+        sortKey = "Target";
+        ascending = true;
+      }
+      [...tb.parentNode.tHead.rows[0].cells].forEach((c, i) => {
+        c.textContent = "";
+        if (sortKey === cols[i])
+          c.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+        button(
+          cols[i].replace(" · ", "\n· ") +
+            (sortKey === cols[i] ? (ascending ? " ▲" : " ▼") : ""),
+          () => sortBy(cols[i]),
+          c,
+        );
+      });
+      function value([k, t]) {
+        return sortKey === "Contacts"
+          ? t.C
+          : methods.includes(sortKey)
+            ? targetScore(t, sortKey)
+            : k;
+      }
+      entries
+        .sort((a, b) => {
+          const x = value(a),
+            y = value(b);
+          if (x == null || y == null)
+            return Number(x == null) - Number(y == null);
+          return (x < y ? -1 : x > y ? 1 : 0) * (ascending ? 1 : -1);
+        })
+        .forEach(([k, t]) => {
+          const r = tb.insertRow();
+          const link = el("a", k, r.insertCell());
+          link.href = "#" + $("frame").value + "/" + k;
+          r.insertCell().textContent = t.C;
+          const best = Math.max(
+            ...[...selected].map((m) => targetScore(t, m) ?? -Infinity),
+          );
+          if (!Number.isFinite(best)) r.className = "muted";
+          orderedMethods.forEach((m) => {
+            const cell = r.insertCell(),
+              score = targetScore(t, m);
+            cell.textContent = fmt(score);
+            if (score == null) return;
+            cell.textContent = "";
+            const sortButton = button(fmt(score), () => sortBy(m), cell);
+            sortButton.className = "score-sort";
+            sortButton.setAttribute(
+              "aria-label",
+              "Sort targets by " + m + ", " + targetMetric + " " + fmt(score),
+            );
+            cell.style.backgroundColor =
+              "rgb(22 115 106 / " + score * 0.28 + ")";
+            if (score === best && score >= 0.1) cell.style.fontWeight = "700";
+          });
+        });
+    }
+    function stats(parent, values) {
+      const group = el("div", null, parent);
+      group.className = "stats";
+      for (const [value, label] of values) {
+        const tile = el("div", null, group);
+        tile.className = "stat";
+        el("strong", value, tile);
+        el("small", label, tile);
+      }
+    }
+    function explorer(v) {
+      const k = $("target").value,
+        t = group()[k],
+        n = t.index.length,
+        b = t.cut,
+        truth = bytes(t.truth),
+        bit = (i) => (truth[i >> 3] >> (7 - (i % 8))) & 1;
+      const pdb = k.split("_")[0];
+      const heading = $("heading");
+      heading.replaceChildren();
+      const structure = el("a", pdb, heading);
+      structure.href = "https://www.rcsb.org/structure/" + pdb;
+      structure.title = "View " + pdb + " in the RCSB Protein Data Bank";
+      structure.setAttribute("aria-label", structure.title);
+      heading.append(" · " + t.chains.join("/"));
+      const geneLine = el("div", null, v);
+      geneLine.className = "gene-line";
+      t.genes.forEach((gene, i) => {
+        const item = el("span", null, geneLine);
+        item.append("Chain " + t.chains[i] + " gene ");
+        const link = el("a", gene.gene, item);
+        link.href = gene.source;
+        link.title = gene.locus || gene.gene;
+      });
+      stats(v, [
+        [b, "Chain " + t.chains[0] + " mapped residues"],
+        [n - b, "Chain " + t.chains[1] + " mapped residues"],
+        [t.C, "Interface contacts"],
+      ]);
+      const tools = el("div", null, v);
+      tools.className = "controls toolbar";
+      const zoomControls = el("div", null, tools);
+      zoomControls.className = "segments";
+      for (const [symbol, label, next] of [
+        ["−", "Zoom out", zoom / 2],
+        ["+", "Zoom in", zoom * 2],
+        ["⟲", "Reset zoom", 1],
+      ]) {
+        const control = button(
+          symbol,
+          () => {
+            zoom = next;
+            if (next === 1) center = [0.5, 0.5];
+            render();
+          },
+          zoomControls,
+        );
+        control.title = label;
+        control.setAttribute("aria-label", label);
+        control.disabled = next < 1 || next > 16 || next === zoom;
+      }
+      const overlay = button(
+        "Top C overlay",
+        () => {
+          showTop = !showTop;
+          render();
+        },
+        tools,
+      );
+      overlay.setAttribute("aria-pressed", showTop);
+      overlay.disabled = !visible.size;
+      const methods = el("div", null, tools);
+      methods.className = "controls chips";
+      Object.keys(t.maps).forEach((m) =>
+        checkbox(
+          m,
+          visible.has(m),
+          (on) => {
+            on ? visible.add(m) : visible.delete(m);
+            render();
+          },
+          methods,
+        ),
+      );
+      if (!Object.keys(t.maps).length)
+        el(
+          "small",
+          "Prediction maps unavailable for this target. Load scorer exports with --maps when building the explorer.",
+          methods,
+        );
+      const panels = el("div", null, v);
+      panels.className = "panels";
+      const readout = el(
+          "output",
+          "Hover or tap a map to inspect a residue pair. Double-click to zoom.",
+          v,
+        ),
+        markers = [];
+      const tip = el("div", null, v);
+      tip.className = "hover-tip";
+      tip.hidden = true;
+      tip.setAttribute("aria-hidden", "true");
+      const w = n,
+        h = n,
+        ww = Math.ceil(w / zoom),
+        hh = Math.ceil(h / zoom);
+      const x0 = Math.max(
+          0,
+          Math.min(w - ww, Math.floor(center[0] * w - ww / 2)),
+        ),
+        y0 = Math.max(0, Math.min(h - hh, Math.floor(center[1] * h - hh / 2)));
+      function residue(i) {
+        const j = t.index[i],
+          second = j >= t.split;
+        return (
+          t.chains[+second] + " " + t.seq[j] + (j - (second ? t.split : 0) + 1)
+        );
+      }
+      const chainLabels = t.chains.map((c) => "Chain " + c + " P@L");
+      function panel(name, map) {
+        const box = el("section", null, panels);
+        box.className = "panel";
+        el("h3", name, box).title = name;
+        const scores = map ? new Float32Array(bytes(map.values).buffer) : null;
+        const top = map && showTop ? new Set(map.top) : null;
+        const grid = el("div", null, box);
+        grid.className = "map-grid";
+        const axis = "Chains " + t.chains.join(" + ");
+        el("small", axis + " →", grid).className = "axis-x";
+        const yAxis = el("small", axis + " ", grid);
+        yAxis.className = "axis-y";
+        el("span", "↓", yAxis).className = "arrow";
+        const plot = el("div", null, grid);
+        plot.className = "plot";
+        const c = el("canvas", null, plot);
+        c.width = ww;
+        c.height = hh;
+        c.setAttribute("aria-label", name + " contact map");
+        const marker = el("span", null, plot);
+        marker.className = "cross";
+        marker.hidden = true;
+        markers.push(marker);
+        const ctx = c.getContext("2d"),
+          im = ctx.createImageData(ww, hh);
+        // Scale interface scores independently so local peaks do not wash them out.
+        const ranges = [
+          { min: Infinity, max: -Infinity },
+          { min: Infinity, max: -Infinity },
+        ];
+        const scoreRange = (row, col) => ranges[Number(row < b !== col < b)];
+        if (scores) {
+          for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+              const range = scoreRange(y, x);
+              const s = scores[y * n + x];
+              range.min = Math.min(range.min, s);
+              range.max = Math.max(range.max, s);
+            }
+        }
+        for (let y = 0; y < hh; y++)
+          for (let x = 0; x < ww; x++) {
+            const row = y + y0,
+              col = x + x0,
+              i = row * n + col,
+              hit = bit(i);
+            let rgb;
+            if (top && row < b !== col < b) {
+              const idx = Math.min(row, col) * (n - b) + Math.max(row, col) - b;
+              rgb = top.has(idx)
+                ? hit
+                  ? [0, 103, 91]
+                  : [202, 85, 29]
+                : hit
+                  ? [145, 66, 189]
+                  : [245, 247, 242];
+            } else if (scores) {
+              const { min, max } = scoreRange(row, col);
+              const f = (scores[i] - min) / (max - min || 1);
+              rgb = [245 - 225 * f, 247 - 151 * f, 242 - 152 * f];
+            } else rgb = hit ? [9, 100, 90] : [245, 247, 242];
+
+            im.data.set([...rgb, 255], 4 * (y * ww + x));
+          }
+        ctx.putImageData(im, 0, 0);
+        for (const [direction, offset, size, edge] of [
+          ["vertical", x0, ww, "left"],
+          ["horizontal", y0, hh, "top"],
+        ]) {
+          if (b <= offset || b >= offset + size) continue;
+          const divider = el("span", null, plot);
+          divider.className = "divider " + direction;
+          divider.style[edge] = (100 * (b - offset)) / size + "%";
+        }
+        function pos(e) {
+          const r = c.getBoundingClientRect();
+          return [
+            Math.min(
+              ww - 1,
+              Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * ww)),
+            ),
+            Math.min(
+              hh - 1,
+              Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * hh)),
+            ),
+          ];
+        }
+        function inspect(e) {
+          const [x, y] = pos(e),
+            row = y + y0,
+            col = x + x0,
+            i = row * n + col;
+          markers.forEach((m) => {
+            m.hidden = false;
+            m.style.left = ((x + 0.5) / ww) * 100 + "%";
+            m.style.top = ((y + 0.5) / hh) * 100 + "%";
+          });
+          readout.textContent =
+            residue(row) +
+            " × " +
+            residue(col) +
+            " · " +
+            (bit(i) ? "Contact" : "No contact") +
+            (scores ? " · score " + fmt(scores[i]) : "");
+          if (top && row < b !== col < b) {
+            const pair = Math.min(row, col) * (n - b) + Math.max(row, col) - b;
+            const label = top.has(pair)
+              ? bit(i)
+                ? "Hit"
+                : "False positive"
+              : bit(i)
+                ? "False negative"
+                : "";
+            if (label) readout.textContent += " · " + label;
+          }
+          tip.textContent = readout.textContent;
+          tip.hidden = false;
+          tip.style.left =
+            Math.max(
+              8,
+              Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8),
+            ) + "px";
+          tip.style.top =
+            (e.clientY + tip.offsetHeight + 22 < innerHeight
+              ? e.clientY + 14
+              : Math.max(8, e.clientY - tip.offsetHeight - 12)) + "px";
+        }
+        let touchSelection = false;
+        plot.onpointerdown = (event) => {
+          touchSelection = event.pointerType === "touch";
+          inspect(event);
+        };
+        plot.onmouseenter = plot.onmousemove = inspect;
+        plot.onpointerenter = plot.onpointermove = (event) => {
+          if (event.pointerType === "mouse") touchSelection = false;
+          else inspect(event);
+        };
+        plot.onclick = inspect;
+        plot.onmouseleave = () => {
+          if (touchSelection) return;
+          tip.hidden = true;
+          markers.forEach((m) => (m.hidden = true));
+          readout.textContent =
+            "Hover or tap a map to inspect a residue pair. Double-click to zoom.";
+        };
+        plot.ondblclick = (e) => {
+          const [x, y] = pos(e);
+          center = [(x0 + x + 0.5) / w, (y0 + y + 0.5) / h];
+          zoom = Math.min(16, zoom * 2);
+          render();
+        };
+        el(
+          "small",
+          "Rows " +
+            residue(y0) +
+            "–" +
+            residue(y0 + hh - 1) +
+            " · Columns " +
+            residue(x0) +
+            "–" +
+            residue(x0 + ww - 1),
+          box,
+        );
+        const legend = el("div", null, box);
+        legend.className = "legend";
+        if (map)
+          legend.title =
+            "Score colors scale separately within and between chains.";
+        const items = map
+          ? [
+              ["Lower score", "#f5f7f2"],
+              ["Higher score", "#14605a"],
+            ]
+          : [["Experimental contact", "#09645a"]];
+        if (top)
+          items.push(
+            ["Interface hit", "#00675b"],
+            ["False positive", "#ca551d"],
+            ["False negative", "#9142bd"],
+          );
+        for (const [label, color] of items) {
+          const item = el("span", null, legend),
+            swatch = el("span", null, item);
+          swatch.className = "swatch";
+          swatch.style.backgroundColor = color;
+          item.append(label);
+        }
+        if (map)
+          stats(box, [
+            [map.hits + " / " + t.C, "Interface hits"],
+            [fmt(t.C ? map.hits / t.C : null), "P@C"],
+            ...(t.chain_scores[name] || []).flatMap((value, i) =>
+              Number.isFinite(value) ? [[fmt(value), chainLabels[i]]] : [],
+            ),
+          ]);
+      }
+      panel("Ground truth", null);
+      visible.forEach((m) => panel(m, t.maps[m]));
+      el("h2", "Method scores", v);
+      const scoredMethods = [
+        ...new Set([...Object.keys(t.scores), ...Object.keys(t.chain_scores)]),
+      ];
+      const averages = scoredMethods.map((m) =>
+        mean((t.chain_scores[m] || []).filter(Number.isFinite)),
+      );
+      const hasPL = averages.some(Number.isFinite);
+      const tb = table(v, [
+        "Method",
+        "Interface P@C",
+        ...(hasPL ? ["Mean P@L", ...chainLabels] : []),
+      ]);
+      const max = Math.max(0, ...Object.values(t.scores));
+      const maxPL = Math.max(0, ...Object.values(t.chain_scores).flat().filter(Number.isFinite));
+      if (!hasPL)
+        el(
+          "small",
+          "Per-chain P@L is unavailable for this target and protocol.",
+          v,
+        );
+      scoredMethods
+        .sort((a, b) => (t.scores[b] ?? -1) - (t.scores[a] ?? -1))
+        .forEach((m) => {
+          const r = tb.insertRow();
+          const method = r.insertCell();
+          method.textContent = m;
+          const pc = r.insertCell();
+          if (Number.isFinite(t.scores[m])) scoreBar(pc, t.scores[m], max);
+          else pc.textContent = fmt(null);
+          if (hasPL) {
+            const pair = t.chain_scores[m] || [];
+            const average = mean(pair.filter(Number.isFinite));
+            const cell = r.insertCell();
+            if (average === null) cell.textContent = fmt(null);
+            else scoreBar(cell, average, maxPL);
+            chainLabels.forEach((_, i) => {
+              const chainCell = r.insertCell();
+              if (Number.isFinite(pair[i])) scoreBar(chainCell, pair[i], maxPL);
+              else chainCell.textContent = fmt(null);
+            });
+          }
+          if (t.maps[m]) {
+            const badge = el("span", "Map available", method);
+            badge.className = "map-badge";
+            badge.title = t.maps[m].source;
+          }
+        });
+    }
+    function render() {
+      const v = $("view");
+      v.replaceChildren();
+      $("targetLabel").hidden = page !== "explore";
+      for (const p of ["explore", "overview"])
+        $(p).setAttribute("aria-pressed", p === page);
+      page === "explore" ? explorer(v) : summary(v);
+    }
+    let activeFrame;
+    function route() {
+      const parts = location.hash.slice(1).split("/");
+      const validFrame = Object.hasOwn(data, parts[0]);
+      const frame = validFrame ? parts[0] : "Default";
+      const key = parts[1];
+      page =
+        validFrame && parts.length === 2 && Object.hasOwn(data[frame], key)
+          ? "explore"
+          : "overview";
+      $("frame").value = frame;
+      if (activeFrame !== frame) {
+        activeFrame = frame;
+        selected = null;
+        $("target").replaceChildren(
+          ...Object.keys(data[frame])
+            .sort()
+            .map((k) => new Option(k, k)),
+        );
+        $("target").value = preferredTarget(frame);
+      }
+      if (page === "explore") {
+        $("target").value = key;
+        resetTarget();
+      } else render();
+      window.scrollTo(0, 0);
+    }
+    function overviewHash(frame) {
+      return frame === "Default" ? "" : frame;
+    }
+    $("target").onchange = () => {
+      location.hash = activeFrame + "/" + $("target").value;
+    };
+    $("frame").onchange = () => {
+      const frame = $("frame").value;
+      if (page === "overview") {
+        location.hash = overviewHash(frame);
+        return;
+      }
+      const key = $("target").value,
+        pdb = key.split("_")[0];
+      const chains = data[activeFrame][key].chains;
+      const match = Object.keys(data[frame]).find(
+        (k) =>
+          k.split("_")[0] === pdb &&
+          data[frame][k].chains.every((chain, i) => chain === chains[i]),
+      );
+      location.hash = frame + "/" + (match || preferredTarget(frame));
+    };
+    $("overview").onclick = () => {
+      location.hash = overviewHash(activeFrame);
+    };
+    $("explore").onclick = () => {
+      location.hash = activeFrame + "/" + $("target").value;
+    };
+    window.addEventListener("hashchange", route);
+    route();
+  </script>
+</html>

@@ -528,6 +528,13 @@
   </main>
   <script>
     const data = "__BENCHMARK_DATA__";
+    let scoreMin = Infinity, scoreMax = -Infinity;
+    for (const targets of Object.values(data))
+      for (const target of Object.values(targets))
+        for (const map of Object.values(target.maps)) {
+          scoreMin = Math.min(scoreMin, map.min);
+          scoreMax = Math.max(scoreMax, map.max);
+        }
     const $ = (id) => document.getElementById(id);
     function el(tag, text, parent) {
       const node = document.createElement(tag);
@@ -542,7 +549,7 @@
     }
     let page = "overview",
       targetMetric = "P@C",
-      showTop = true,
+      showTop = false,
       zoom = 1,
       center = [0.5, 0.5],
       visible = new Set(),
@@ -921,21 +928,6 @@
         markers.push(marker);
         const ctx = c.getContext("2d"),
           im = ctx.createImageData(ww, hh);
-        // Scale interface scores independently so local peaks do not wash them out.
-        const ranges = [
-          { min: Infinity, max: -Infinity },
-          { min: Infinity, max: -Infinity },
-        ];
-        const scoreRange = (row, col) => ranges[Number(row < b !== col < b)];
-        if (scores) {
-          for (let y = 0; y < h; y++)
-            for (let x = 0; x < w; x++) {
-              const range = scoreRange(y, x);
-              const s = scores[y * n + x];
-              range.min = Math.min(range.min, s);
-              range.max = Math.max(range.max, s);
-            }
-        }
         for (let y = 0; y < hh; y++)
           for (let x = 0; x < ww; x++) {
             const row = y + y0,
@@ -953,8 +945,7 @@
                   ? [145, 66, 189]
                   : [245, 247, 242];
             } else if (scores) {
-              const { min, max } = scoreRange(row, col);
-              const f = (scores[i] - min) / (max - min || 1);
+              const f = (scores[i] - scoreMin) / (scoreMax - scoreMin || 1);
               rgb = [245 - 225 * f, 247 - 151 * f, 242 - 152 * f];
             } else rgb = hit ? [9, 100, 90] : [245, 247, 242];
 
@@ -1063,11 +1054,11 @@
         legend.className = "legend";
         if (map)
           legend.title =
-            "Score colors scale separately within and between chains.";
+            "All prediction maps use the same linear score scale.";
         const items = map
           ? [
-              ["Lower score", "#f5f7f2"],
-              ["Higher score", "#14605a"],
+              [`Min ${scoreMin.toPrecision(4)}`, "#f5f7f2"],
+              [`Max ${scoreMax.toPrecision(4)}`, "#14605a"],
             ]
           : [["Experimental contact", "#09645a"]];
         if (top)

@@ -73,7 +73,9 @@ def build(args):
                 order = np.argsort(-pred[cut:, :cut].ravel())[:target["C"]]
                 top = (order % cut) * block.shape[1] + order // cut
             hits = int(block.ravel()[top].sum())
-            target["maps"][method] = dict(values=encoded(pred.astype("<f4")),
+            display_scores = pred.astype("<f4")
+            target["maps"][method] = dict(values=encoded(display_scores),
+                                          min=float(display_scores.min()), max=float(display_scores.max()),
                                           top=top.tolist(), hits=hits, source=path.name)
             if target["C"]:
                 scores[method] = hits / target["C"]

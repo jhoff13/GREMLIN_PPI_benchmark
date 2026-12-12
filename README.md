@@ -282,5 +282,6 @@ python sites/build.py
 python -m http.server 8765 --bind 127.0.0.1 --directory sites/dist
 ```
 
-Open [the local explorer](http://localhost:8765/) or open
-`sites/dist/index.html` directly in a browser.
+Open [the local explorer](http://localhost:8765/ppi_contact_analysis.html) or open
+`sites/dist/ppi_contact_analysis.html` directly in a browser. The same file can be
+published as a Claude artifact; see the [harness README](sites/README.md).

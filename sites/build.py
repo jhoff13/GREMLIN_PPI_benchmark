@@ -100,7 +100,7 @@ def build(args):
     return targets
 
 
-def main(default_output=SITE / "dist/index.html"):
+def main(default_output=SITE / "dist/ppi_contact_analysis.html"):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--maps", nargs=3, action="append", default=[],
                         metavar=("PROTOCOL", "METHOD", "DIRECTORY"))
@@ -113,7 +113,7 @@ def main(default_output=SITE / "dist/index.html"):
         suffix = "*.npz" if protocol.lower() == "default" else "*.npy"
         if protocol.lower() not in ("default", "akiyama") or not any(Path(directory).glob(suffix)):
             parser.error(f"Check protocol and map directory: {protocol} {directory}")
-    template = SITE / "template.html"
+    template = SITE / "ppi_contact_analysis_template.html"
     payload = json.dumps(build(args), separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(template.read_text().replace('"__BENCHMARK_DATA__"', payload))

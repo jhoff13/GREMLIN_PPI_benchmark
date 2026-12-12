@@ -4,7 +4,11 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   />
-  <title>GREMLIN · Contact atlas</title>
+  <title>PPI contact analysis</title>
+  <meta
+    name="claude:search"
+    content="An interactive explorer for a protein-protein interaction contact prediction benchmark. Compare methods by interface precision and intra-chain precision across target complexes, and inspect predicted contact maps beside experimental contacts. Resembles a results leaderboard paired with a heatmap viewer."
+  />
   <style>
     [hidden] {
       display: none !important;
@@ -749,7 +753,7 @@
         .forEach(([k, t]) => {
           const r = tb.insertRow();
           const link = el("a", k, r.insertCell());
-          link.href = "#" + $("frame").value + "/" + k;
+          link.href = "#" + hashFor($("frame").value, k);
           r.insertCell().textContent = t.C;
           const best = Math.max(
             ...[...selected].map((m) => targetScore(t, m) ?? -Infinity),
@@ -1139,6 +1143,19 @@
           }
         });
     }
+    const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const hashFor = (frame, key) => slug(frame) + "-" + slug(key);
+    function parseHash() {
+      // Also accepts the older Frame/KEY form, so existing local links still work.
+      const h = decodeURIComponent(location.hash.slice(1));
+      for (const frame of Object.keys(data)) {
+        if (h === frame || h === slug(frame)) return { frame };
+        for (const key of Object.keys(data[frame]))
+          if (h === hashFor(frame, key) || h === frame + "/" + key)
+            return { frame, key };
+      }
+      return { frame: "Default" };
+    }
     function render() {
       const v = $("view");
       v.replaceChildren();
@@ -1149,14 +1166,8 @@
     }
     let activeFrame;
     function route() {
-      const parts = location.hash.slice(1).split("/");
-      const validFrame = Object.hasOwn(data, parts[0]);
-      const frame = validFrame ? parts[0] : "Default";
-      const key = parts[1];
-      page =
-        validFrame && parts.length === 2 && Object.hasOwn(data[frame], key)
-          ? "explore"
-          : "overview";
+      const { frame, key } = parseHash();
+      page = key ? "explore" : "overview";
       $("frame").value = frame;
       if (activeFrame !== frame) {
         activeFrame = frame;
@@ -1174,11 +1185,13 @@
       } else render();
       window.scrollTo(0, 0);
     }
+    // Hashes are plain #names (letters, digits, hyphens) so that they survive
+    // the URL of a Claude artifact, e.g. #default-3g5o-ab or #akiyama.
     function overviewHash(frame) {
-      return frame === "Default" ? "" : frame;
+      return frame === "Default" ? "" : slug(frame);
     }
     $("target").onchange = () => {
-      location.hash = activeFrame + "/" + $("target").value;
+      location.hash = hashFor(activeFrame, $("target").value);
     };
     $("frame").onchange = () => {
       const frame = $("frame").value;
@@ -1194,13 +1207,13 @@
           k.split("_")[0] === pdb &&
           data[frame][k].chains.every((chain, i) => chain === chains[i]),
       );
-      location.hash = frame + "/" + (match || preferredTarget(frame));
+      location.hash = hashFor(frame, match || preferredTarget(frame));
     };
     $("overview").onclick = () => {
       location.hash = overviewHash(activeFrame);
     };
     $("explore").onclick = () => {
-      location.hash = activeFrame + "/" + $("target").value;
+      location.hash = hashFor(activeFrame, $("target").value);
     };
     window.addEventListener("hashchange", route);
     route();

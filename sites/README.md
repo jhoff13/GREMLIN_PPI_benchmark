@@ -7,8 +7,8 @@ python build.py
 python -m http.server 8765 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the local explorer](http://localhost:8765/) or open `dist/index.html`
-directly in a browser. The standalone file includes both benchmark
+Open [the local explorer](http://localhost:8765/ppi_contact_analysis.html) or open
+`dist/ppi_contact_analysis.html` directly in a browser. The standalone file includes both benchmark
 protocols, per-target scores, structural contact maps, and two example predictions.
 The explorer opens on the overview. Target 3G5O A–B has full maps for gLM2 150M and 150M no-prune.
 These were generated with the default scorer using the local released and no-prune
@@ -42,7 +42,23 @@ default-protocol maps use the benchmark chain scorer directly. The target
 table can display P@C or the mean P@L of the available chains per target.
 Click a score or its method heading to sort, and click again to reverse order.
 
-Edit `template.html` to change the interface. The builder reads the shared
+Edit `ppi_contact_analysis_template.html` to change the interface. The builder reads the shared
 benchmark inputs from the repository’s `data/` and `results/` directories.
 Explorer-specific annotations, chain scores, and example maps live in this
 directory’s `data/` folder. Rebuild to refresh the served page.
+
+## Publishing as a Claude artifact
+
+The built page can be published as-is as a Claude artifact. It is a single
+self-contained HTML file with no external requests, and it stays well under
+the 16 MiB artifact limit. Its in-page links use plain hashes such as
+`#default-3g5o-ab` or `#akiyama`, so a link to a target survives in the
+artifact's URL. Older `#Default/3G5O_AB` links still open.
+
+Publishing goes through the Claude artifacts connector in Claude Code. A
+Python script cannot call it. After `python build.py`, ask Claude to publish
+`sites/dist/ppi_contact_analysis.html`. Claude uploads it as the artifact's
+`index.html`. The first publish creates a new artifact that only you can see.
+Claude records the artifact's slug in `sites/.artifact.json` (git-ignored), so
+later rebuilds update the same artifact rather than creating another one.
+Share the artifact from its page on claude.ai.

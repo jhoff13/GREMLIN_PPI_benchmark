@@ -31,6 +31,8 @@ def build(args):
     genes = {(r["pdb"], r["chain"]): r for r in rows(SITE / "data/chain_genes.tsv")}
     targets = {"Default": {}, "Akiyama": {}}
 
+    map_scores = {}
+
     def add(frame, key, ref, seqs, chains, mask, truth):
         available = references.get(ref, {})
         scores = {m + " · published": float(v) for m, v in available.items() if v}
@@ -74,8 +76,8 @@ def build(args):
                 top = (order % cut) * block.shape[1] + order // cut
             hits = int(block.ravel()[top].sum())
             display_scores = pred.astype("<f4")
+            map_scores[frame, key, method] = display_scores.ravel()
             target["maps"][method] = dict(values=encoded(display_scores),
-                                          min=float(display_scores.min()), max=float(display_scores.max()),
                                           top=top.tolist(), hits=hits, source=path.name)
             if target["C"]:
                 scores[method] = hits / target["C"]
@@ -99,7 +101,11 @@ def build(args):
         if r["method"] not in t["maps"]:
             pair = t["chain_scores"].setdefault(r["method"], [None, None])
             pair[0 if r["which"] == "A" else 1] = float(r["p_at_l"])
-    return targets
+    pooled = np.concatenate(list(map_scores.values())) if map_scores else np.empty(0)
+    low = max(0.0, float(np.percentile(pooled, 5))) if pooled.size else 0.0
+    above_low = pooled[pooled > low]
+    high = float(np.percentile(above_low, 99.5)) if above_low.size else low
+    return dict(targets=targets, scale=dict(low=low, high=high))
 
 
 def main(default_output=SITE / "dist/ppi_contact_analysis.html"):

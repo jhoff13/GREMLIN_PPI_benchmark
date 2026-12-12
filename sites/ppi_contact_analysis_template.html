@@ -96,7 +96,7 @@
       white-space: nowrap;
       margin: 0 0 8px;
     }
-    .panel canvas {
+    .plot canvas {
       display: block;
       width: 100%;
       image-rendering: pixelated;
@@ -104,7 +104,7 @@
     }
     .plot {
       position: relative;
-      background: #f1f5f0;
+      background: #f5f7f2;
     }
     .cross {
       position: absolute;
@@ -283,8 +283,11 @@
       font-size: 13px;
       color: #405a56;
     }
+    .legend canvas,
     .swatch {
       border: 1px solid rgb(24 51 51 / 0.25);
+    }
+    .swatch {
       width: 12px;
       height: 12px;
       display: inline-block;
@@ -527,14 +530,14 @@
     <section id="view"></section>
   </main>
   <script>
-    const data = "__BENCHMARK_DATA__";
-    let scoreMin = Infinity, scoreMax = -Infinity;
-    for (const targets of Object.values(data))
-      for (const target of Object.values(targets))
-        for (const map of Object.values(target.maps)) {
-          scoreMin = Math.min(scoreMin, map.min);
-          scoreMax = Math.max(scoreMax, map.max);
-        }
+    const { targets: data, scale } = "__BENCHMARK_DATA__";
+    function scoreColor(score) {
+      const fraction = scale.high > scale.low
+        ? Math.max(0, Math.min(1, (score - scale.low) / (scale.high - scale.low)))
+        : 0;
+      const intensity = fraction ** 0.7;
+      return [245 - 225 * intensity, 247 - 151 * intensity, 242 - 152 * intensity];
+    }
     const $ = (id) => document.getElementById(id);
     function el(tag, text, parent) {
       const node = document.createElement(tag);
@@ -945,8 +948,7 @@
                   ? [145, 66, 189]
                   : [245, 247, 242];
             } else if (scores) {
-              const f = (scores[i] - scoreMin) / (scoreMax - scoreMin || 1);
-              rgb = [245 - 225 * f, 247 - 151 * f, 242 - 152 * f];
+              rgb = scoreColor(scores[i]);
             } else rgb = hit ? [9, 100, 90] : [245, 247, 242];
 
             im.data.set([...rgb, 255], 4 * (y * ww + x));
@@ -1052,15 +1054,23 @@
         );
         const legend = el("div", null, box);
         legend.className = "legend";
-        if (map)
-          legend.title =
-            "All prediction maps use the same linear score scale.";
-        const items = map
-          ? [
-              [`Min ${scoreMin.toPrecision(4)}`, "#f5f7f2"],
-              [`Max ${scoreMax.toPrecision(4)}`, "#14605a"],
-            ]
-          : [["Experimental contact", "#09645a"]];
+        const items = map ? [] : [["Experimental contact", "#09645a"]];
+        if (map) {
+          legend.title = "All maps share one scale, with each displayed cell weighted equally. The lower cutoff is the pooled 5th percentile or zero, whichever is higher. The upper cutoff is the 99.5th percentile of scores above the lower cutoff. Colors are clipped at these limits. Gamma 0.7 emphasizes weaker scores. Hover or tap a cell to see its original score.";
+          el("span", `Score ≤ ${Number(scale.low.toPrecision(3))}`, legend);
+          if (scale.high > scale.low) {
+            const ramp = el("canvas", null, legend);
+            ramp.width = 72;
+            ramp.height = 12;
+            ramp.setAttribute("aria-hidden", "true");
+            const context = ramp.getContext("2d");
+            for (let x = 0; x < ramp.width; x++) {
+              context.fillStyle = `rgb(${scoreColor(scale.low + (scale.high - scale.low) * x / (ramp.width - 1)).join(",")})`;
+              context.fillRect(x, 0, 1, ramp.height);
+            }
+            el("span", `≥ ${Number(scale.high.toPrecision(3))}`, legend);
+          }
+        }
         if (top)
           items.push(
             ["Interface hit", "#00675b"],
